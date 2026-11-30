@@ -13,6 +13,9 @@
     "line_width": 2,
     "active_line_width": 3
   },
+  "terminal": {
+    "font_family": "MesloLGS NF"
+  },
   "ui_font_family": ".ZedMono",
   "git_panel": {
     "tree_view": true
@@ -36,9 +39,16 @@
     "file_icons": true
   },
   "outline_panel": {
-    "dock": "right"
+    "dock": "left"
   },
   "agent_servers": {
+    "claude-acp": {
+      "default_config_options": {
+        "effort": "medium",
+        "ultracode": false
+      },
+      "type": "registry"
+    },
     "github-copilot-cli": {
       "type": "registry"
     }
@@ -55,6 +65,27 @@
     "basedpyright": {
       "settings": {
         "basedpyright.analysis": {"typeCheckingMode": "off"}
+      }
+    },
+    "svelte-language-server": {
+      "binary": {
+        "env": {
+          "NODE_OPTIONS": "--max-old-space-size=16384"
+        }
+      }
+    },
+    "vtsls": {
+      "settings": {
+        "typescript": {
+          "tsserver": {
+            "maxTsServerMemory": 14336
+          }
+        },
+        "javascript": {
+          "tsserver": {
+            "maxTsServerMemory": 14336
+          }
+        }
       }
     }
   },
@@ -197,5 +228,7 @@
   "inlay_hints": {
     "enabled": false,
   },
-  "lsp_results_location": "picker"
+  "preview": {
+    "lsp_results_location": "picker"
+  }
 }
