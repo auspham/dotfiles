@@ -22,6 +22,7 @@ import { arrowKeyAction, arrowKey, releaseModifiers } from "./arrowkeys.js";
 import { switchKeyAction, switchKey, openSwitch, tabAction, TAB_CONTEXT, TAB_BINDINGS } from "./switchkeys.js";
 import { openMenu, menuKey } from "./contextmenu.js";
 import { newReplyBox, cardKey } from "./comment.js";
+import { bindPaneKeys, boundKey } from "./panekeys.js";
 
 export default class Design extends View {
   init(_props, cx) {
@@ -62,6 +63,7 @@ export default class Design extends View {
     // Redrawn on every change, so the container grows and the box widens as the text does.
     this.input.on("change", (_e, cx) => cx.notify());
     cx.bind_keys(TAB_BINDINGS);
+    this.keys = bindPaneKeys(cx, appWindow()?.platform === "macos");
     if (this.doc && !checking()) cx.spawn(async (cx) => this.doc.watch(cx));
   }
 
@@ -166,6 +168,7 @@ export default class Design extends View {
       .on_key_down((e, cx) => this.onKey(e, cx))
       .on_key_up((e, cx) => this.onKeyUp(e, cx))
       .on_modifiers_changed((e, cx) => releaseModifiers(this, e.modifiers, cx));
+    for (const binding of this.keys) root = root.on_action(binding.action, (_e, cx) => boundKey(this, binding, cx));
     root = withCursor(root, this.space ? "hand" : this.tool, this.drag !== null);
     // The pointer leaves the handle as it drags; the cursor stays.
     if (this.gesture?.kind === "resize") root = withResizeCursor(root, this.gesture.handle);
