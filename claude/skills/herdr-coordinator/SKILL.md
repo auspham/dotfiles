@@ -69,7 +69,7 @@ Your user can show or hide that pane with the Design button in the tab bar; hidi
 House style, taken from your user's own diagrams:
 
 - `roughness` 0, `strokeWidth` 2, `fontFamily` 8, `fontSize` 20, rounded rectangles (`roundness {"type":3}`), stroke `#1e1e1e`, transparent backgrounds.
-- Flows are numbered ("1. consume", "2. batch persist") and each has its own colour: `#1971c2`, `#2f9e44` or `#e03131`.
+- Numbers are steps in sequence ("1. consume", "2. batch persist"), never group ids. Each group (flow) has its own colour, `#1971c2`, `#2f9e44` or `#e03131`, and its steps restart at 1. A box that belongs to only one group takes that group's stroke colour too. Shared or background arrows stay `#1e1e1e` with no number. A legend names each group by colour.
 - Arrows are bound to their boxes and carry labels. Table columns or keys sit as plain text beside their store.
 - A frame named after the design goes around everything, with an "Assumption made:" text block at its top left.
 
