@@ -1,0 +1,99 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "my-design test",
+  "elements": [
+    {
+      "id": "-viXNiTH05rWvn44bEcMS",
+      "type": "rectangle",
+      "x": 200,
+      "y": 0,
+      "width": 120,
+      "height": 80,
+      "angle": 0,
+      "strokeColor": "#1971c2",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": {
+        "type": 3
+      },
+      "seed": 860293417,
+      "version": 3,
+      "versionNonce": 2086624886,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1796016788817,
+      "link": null,
+      "locked": false
+    },
+    {
+      "id": "mr1hUA1OSL_BLl4nsKqQB",
+      "type": "ellipse",
+      "x": 0,
+      "y": 140,
+      "width": 160,
+      "height": 100,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": {
+        "type": 2
+      },
+      "seed": 2140922554,
+      "version": 5,
+      "versionNonce": 1309900007,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1796016788818,
+      "link": null,
+      "locked": false
+    },
+    {
+      "id": "f0twpDYoUGJnePZYs6SpN",
+      "type": "diamond",
+      "x": 60,
+      "y": 40,
+      "width": 140,
+      "height": 120,
+      "angle": 0,
+      "strokeColor": "#e03131",
+      "backgroundColor": "#ffc9c9",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": {
+        "type": 2
+      },
+      "seed": 1962704146,
+      "version": 7,
+      "versionNonce": 378328753,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1796016788818,
+      "link": null,
+      "locked": false,
+      "index": null
+    }
+  ],
+  "appState": {
+    "viewBackgroundColor": "#ffffff"
+  },
+  "files": {}
+}

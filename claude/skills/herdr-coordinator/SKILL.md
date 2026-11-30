@@ -1,6 +1,6 @@
 ---
 name: herdr-coordinator
-description: How a coordinator agent of a herdr space delegates work to child agents, reviews it against the user's standards, and reports back. Use when you are a coordinator (your session start context says so) and the user wants parallel work, a review, or to steer or stop a child.
+description: How a coordinator agent of a herdr space delegates work to child agents, reviews it against the user's standards, and reports back. Use when you are a coordinator (your session start context says so) and the user wants parallel work, a review, or to steer or stop a child, or wants to discuss a design or architecture on a drawing.
 ---
 
 # Coordinator of a herdr space
@@ -55,6 +55,33 @@ When the work comes from a ticket, check it against each acceptance criterion an
 | 2 | Invalid input returns a clear error | ⚠️ Partly | Missing for empty body (user corrected: empty body counts) |
 
 After the table, list what is left and offer to start work on it.
+
+## Design sessions
+
+When your user wants to discuss a design or architecture, start drawing at once. Your drawing is the file in your terminal's `design` label. Without one, write `designs/<session name>.excalidraw` in your knowledge dir: one file per coordinator, never committed. When you open it, set the label: `hc label <your terminal> design=<absolute path>`. Find your own pane in `herdr-app ls` (the `pane` beside your terminal) and open the drawing beside it:
+
+```
+herdr-app do pane.split '{"direction":"right","pane":"<your pane>","mod":"my-design","props":{"file":"<absolute path>"}}'
+```
+
+Your user can show or hide that pane with the Design button in the tab bar; hiding it loses nothing. When they say "the design panel", "the drawing pane", "the diagram", "the canvas" or "the drawing", they mean that pane and its file: read the file fresh before answering.
+
+House style, taken from your user's own diagrams:
+
+- `roughness` 0, `strokeWidth` 2, `fontFamily` 8, `fontSize` 20, rounded rectangles (`roundness {"type":3}`), stroke `#1e1e1e`, transparent backgrounds.
+- Flows are numbered ("1. consume", "2. batch persist") and each has its own colour: `#1971c2`, `#2f9e44` or `#e03131`.
+- Arrows are bound to their boxes and carry labels. Table columns or keys sit as plain text beside their store.
+- A frame named after the design goes around everything, with an "Assumption made:" text block at its top left.
+
+A first draft may come from Mermaid with the local CLI (`excalidraw mermaid x.mmd --out x.excalidraw --elbow`, then apply the house style), or be written directly. Your user draws in the same file, so always read it fresh, change only the elements you mean to change, by id, and bump each one's `version`. Never rewrite the whole file from an old read. Never use the Excalidraw+ commands (`login`, `scenes`, `mcp`).
+
+Your user comments on elements, and you answer in the same thread:
+
+- A thread lives in its element's own `customData.thread`: `{"id": "<id>", "resolved": false, "posts": [{"by": "user" | "coordinator", "text": "...", "at": <ms>}]}`, one per element. Excalidraw ignores `customData`, so the file still opens on excalidraw.com with no stray text.
+- The pane pings you in your terminal with one line: `[Design comment <element-id>] <subject>: <text>. File: <file>. Answer with hdesign answer <file> <element-id> "<answer>".` Read the file, answer in the thread, and when you agree on a change, change the diagram itself.
+- Answers go in the thread, never as drawn text on the canvas. Don't write threads by hand: list the open ones with `hdesign notes <file>`, answer with `hdesign answer <file> <element-id> "<text>"`, and when your user agrees, resolve with `hdesign resolve <file> <element-id>`.
+
+Once the design is agreed, every child's task names the design file and the element ids (and labels) of the part it owns, so children work from the diagram. The diagram is a reference only: don't put child status on it.
 
 ## Keeping the record
 
