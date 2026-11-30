@@ -24,13 +24,16 @@
       "ctrl-alt-l": "editor::ToggleLineNumbers",
       "ctrl-k ctrl-w": "pane::CloseAllItems",
       "ctrl-alt-f": "pane::DeploySearch",
-      "ctrl-shift-f": "text_finder::Toggle"
+      "cmd-alt-f": "pane::DeploySearch",
+      "ctrl-shift-f": "text_finder::Toggle",
+      "cmd-shift-f": "text_finder::Toggle"
     },
   },
   {
     "context": "Editor && mode == full",
     "bindings": {
       "ctrl-alt-f": "pane::DeploySearch",
+      "cmd-alt-f": "pane::DeploySearch",
     },
   },
   {
@@ -130,7 +133,9 @@
     "bindings": {
       "space s g": "text_finder::Toggle",
       "ctrl-alt-f": "pane::DeploySearch",
+      "cmd-alt-f": "pane::DeploySearch",
       "ctrl-shift-f": "text_finder::Toggle",
+      "cmd-shift-f": "text_finder::Toggle",
     },
   },
   {
