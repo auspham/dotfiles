@@ -21,6 +21,7 @@ import { drawnPx } from "./comment_layout.js";
 import { openComposer, closeComposer, clickBlock, submitComposer } from "./comment_actions.js";
 import { composerBar } from "./comment_bar_view.js";
 import { listShown } from "./comment_list.js";
+import { refreshAction } from "./load_gate.js";
 
 let lastLocation = null;
 function location() {
@@ -864,25 +865,31 @@ export default class Changes extends View {
   }
 
   refresh(cx) {
-    if (this.loading || this.busy) { this.pending = true; return; }
     const { cwd, on } = location(), context = key();
+    if (refreshAction(this.loading?.context ?? null, context) === "wait" || this.busy) { this.pending = true; return; }
     if (context !== this.context) {
       this.context = context; this.root = null; this.files = []; this.open = null; this.tests = null; this.base = null; this.baseAt = 0; this.parent = null; this.verdicts = {};
       this.setLines([]); this.error = null; this.note = null; this.watched = null; this.closed = false; this.limited = false;
+      // A load for the old folder may never settle; it stops counting and drops its result.
+      this.loading = null; this.pending = false;
     }
     if (!cwd) return;
-    this.loading = true;
+    // An object per load, so a superseded load cannot clear the flag or write over the load that replaced it.
+    const load = { context }, stale = () => key() !== context || this.loading !== load;
+    this.loading = load;
     cx.spawn(async (cx) => {
       try {
         const top = await exec("git", ["rev-parse", "--show-toplevel"], { cwd, on });
-        if (key() !== context) return;
+        if (stale()) return;
         if (top.code !== 0) { this.root = null; this.tests = null; this.files = []; this.setLines([]); this.open = null; this.error = "Not a git repository"; return; }
         const root = top.stdout.trim(), git = (args) => exec("git", [...READ, ...args], { cwd: root, on });
         const status = await git(["status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all"]);
         if (status.code !== 0) throw new Error(status.stderr);
         const head = await git(["rev-parse", "--verify", "HEAD"]);
+        if (stale()) return;
         this.root = root;
         if (await this.guide.sync(root, head.stdout.trim(), on)) this.view = "risk";
+        if (stale()) return;
         const child = childBase(terminals().find((x) => x.address === followedTerminal()), root);
         if (this.restoredFor !== root) {
           this.restoredFor = root; this.range = this.userRange;
@@ -894,6 +901,7 @@ export default class Changes extends View {
         const base = head.code === 0 ? await this.findBase(git, head.stdout.trim(), child) : null;
         const parent = head.code === 0 ? await this.findParent(git) : null;
         const against = this.range === "branch" && base ? base.rev : this.range === "commit" && parent ? parent.rev : "HEAD";
+        if (stale()) return;
         this.against = against;
         const stats = {};
         const results = head.code === 0 ? [await git(["diff", against, "--numstat", "-z", "--no-renames"])] : [await git(["diff", "--cached", "--numstat", "-z", "--no-renames"]), await git(["diff", "--numstat", "-z", "--no-renames"])];
@@ -925,10 +933,10 @@ export default class Changes extends View {
         }
         if (this.flagsFor !== `${root}|${against}`) { this.flagsFor = `${root}|${against}`; this.flags = new Map(); }
         try { await this.updateFlags(git, files, against, head.code === 0, root, on); } catch { /* flags are a hint; the list still shows */ }
-        if (key() !== context) return;
+        if (stale()) return;
         this.loadMarks(); this.loadVerdicts(); this.comments.sync(root);
         if (this.threadsRoot !== root) { this.threadsRoot = root; this.loadChat(); }
-        if (key() !== context) return;
+        if (stale()) return;
         this.on = on; this.hasHead = head.code === 0; this.files = files; this.limited = entries.length > 1000; this.error = null;
         this.watch(root, cx);
         if (this.open && !files.some((f) => f.path === this.open)) { this.open = null; this.setLines([]); }
@@ -936,12 +944,15 @@ export default class Changes extends View {
         if (!this.open && !this.closed && files.length) { this.open = this.initialFile(files); this.scrollThreads = true; this.rememberLast(); }
         if (this.open) {
           try { await this.load(this.open, context); }
-          catch { if (key() === context) this.setLines(["Cannot preview this diff (too large or unreadable)"]); }
+          catch { if (!stale()) this.setLines(["Cannot preview this diff (too large or unreadable)"]); }
         }
         // The pane's comment list follows the file list even when the open file stays the same.
         publishThreads(this);
-      } catch (e) { if (key() === context) this.error = String(e); }
-      finally { this.loading = false; cx.notify(); if (this.pending) { this.pending = false; this.refresh(cx); } }
+      } catch (e) { if (!stale()) this.error = String(e); }
+      finally {
+        if (this.loading === load) { this.loading = null; if (this.pending) { this.pending = false; this.refresh(cx); } }
+        cx.notify();
+      }
       if (this.root) this.loadTests(cx);
     });
   }
