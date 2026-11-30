@@ -2,11 +2,12 @@
 // No herdr imports, so node can test it.
 
 import { TAB_CONTEXT } from "./switchkeys.js";
+import { isFindKey, openSearch } from "./search.js";
 
 // On a Mac, keys.json's "terminal" section takes these; elsewhere its "terminal" and "global" sections take the Ctrl and Alt ones.
 // Cmd or Ctrl+Backspace and Cmd+Alt+Arrow only match the pane's loose checks, not a key Excalidraw has, so they stay with Herdr.
-const MAC_KEYS = ["cmd-a", "cmd-c", "cmd-v", "cmd-left", "cmd-right", "alt-left", "alt-right", "alt-backspace"];
-const OTHER_KEYS = ["ctrl-v", "ctrl-shift-z", "ctrl-left", "ctrl-right", "alt-left", "alt-right", "alt-up", "alt-down"];
+const MAC_KEYS = ["cmd-f", "cmd-a", "cmd-c", "cmd-v", "cmd-left", "cmd-right", "alt-left", "alt-right", "alt-backspace"];
+const OTHER_KEYS = ["ctrl-f", "ctrl-v", "ctrl-shift-z", "ctrl-left", "ctrl-right", "alt-left", "alt-right", "alt-up", "alt-down"];
 
 /** The key event a chord like "cmd-shift-z" makes, as on_key_down would give it. @param {string} keystroke @returns {import("gpui-kit").KeyEvent} */
 export function keyEvent(keystroke) {
@@ -28,10 +29,18 @@ export function bindPaneKeys(cx, mac) {
   return bindings;
 }
 
-/** Runs a bound key as the pane's onKey would. While a text box has the keyboard the key goes on to Herdr as before, so typing is no worse than it was. @param {import("./main.js").default} pane @param {import("gpui-kit").KeyBinding} binding */
+/**
+ * Runs a bound key as the pane's onKey would, and Cmd or Ctrl+F opens Find. While a label, a reply or the query is typed in, the other keys go on to Herdr as before, so typing is no worse than it was.
+ * @param {import("./main.js").default} pane @param {import("gpui-kit").KeyBinding} binding
+ */
 export function boundKey(pane, binding, cx) {
-  if (pane.editor || pane.card) return cx.propagate();
+  const e = keyEvent(binding.keystroke);
+  const typing = pane.editor || pane.card;
+  // Find waits while a label or a reply is typed, rather than reaching the terminal search, which fails here.
+  if (isFindKey(e) && typing) return;
+  if (typing || pane.search?.typing) return cx.propagate();
   // Kept from Herdr's binding, as switchKey keeps Tab.
   cx.stop_propagation();
-  pane.onKey(keyEvent(binding.keystroke), cx);
+  if (isFindKey(e)) openSearch(pane, cx);
+  else pane.onKey(e, cx);
 }

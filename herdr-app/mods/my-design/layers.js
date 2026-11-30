@@ -1,4 +1,4 @@
-// What the pane draws over its background each frame: the drawing with any gesture in progress, the selection and a selection box being dragged, the textarea being typed in, the toolbar, the properties panel, the comment pins and card, a note and the right-click menu.
+// What the pane draws over its background each frame: the drawing with any gesture in progress, the selection and a selection box being dragged, the textarea being typed in, the toolbar, the properties panel, the comment pins and card, the Find box, a note and the right-click menu.
 
 import { applyChanges } from "./scene.js";
 import { drawScene, drawSelection, drawSelectionBox, drawHandles, drawPointHandles } from "./draw.js";
@@ -12,6 +12,7 @@ import { drawPanel } from "./panel.js";
 import { drawSwitchRow } from "./switchrow.js";
 import { drawMenu } from "./contextmenu.js";
 import { drawThreads } from "./card.js";
+import { drawMatchMarks, drawSearchBox } from "./searchbox.js";
 
 /** @param {import("./main.js").default} pane */
 export function drawLayers(pane) {
@@ -28,6 +29,7 @@ export function drawLayers(pane) {
   // The text being typed is drawn by the textarea alone; its empty box still masks an arrow's line.
   if (scene && box) scene = { ...scene, elements: scene.elements.map((el) => (el.id === box.text.id ? { ...el, text: "" } : el)) };
   if (scene && view) layers.push(drawScene(scene, view, pane.cache));
+  layers.push(...drawMatchMarks(pane));
   const selected = scene && view ? scene.elements.filter((el) => pane.selected.includes(el.id)) : [];
   const pointed = pane.editor ? null : pointedElement(selected);
   // Excalidraw shows a two-point arrow or line by its points alone.
@@ -46,6 +48,7 @@ export function drawLayers(pane) {
   const panel = drawPanel(pane);
   if (panel) layers.push(panel);
   layers.push(...drawThreads(pane, scene));
+  layers.push(...drawSearchBox(pane));
   const note = doc.error ?? doc.notice;
   if (note) layers.push(drawNote(note, doc.error ? "#c92a2a" : "#1971c2"));
   const menu = drawMenu(pane);

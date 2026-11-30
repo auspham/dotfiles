@@ -23,6 +23,7 @@ import { switchKeyAction, switchKey, openSwitch, tabAction, TAB_CONTEXT, TAB_BIN
 import { openMenu, menuKey } from "./contextmenu.js";
 import { newReplyBox, cardKey } from "./comment.js";
 import { bindPaneKeys, boundKey } from "./panekeys.js";
+import { newQueryBox, searchKey } from "./searchbox.js";
 
 export default class Design extends View {
   init(_props, cx) {
@@ -47,6 +48,9 @@ export default class Design extends View {
     // The element whose comment card is open, and its reply box (comment.js).
     this.card = null;
     this.reply = newReplyBox(this);
+    // Find on canvas while it is open, else null, and its query box (searchbox.js).
+    this.search = null;
+    this.query = newQueryBox(this);
     this.tool = "select";
     // Space held turns a drag into a pan, as in Excalidraw.
     this.space = false;
@@ -85,7 +89,7 @@ export default class Design extends View {
       if (savesTyping(e)) closeEditor(this, true, cx);
       return;
     }
-    if (this.card && cardKey(this, e, cx)) return;
+    if ((this.card && cardKey(this, e, cx)) || (this.search && searchKey(this, e, cx))) return;
     // Before Enter opens a label, so Enter with the row open only closes it.
     const switching = this.scene && !this.flowchart ? switchKeyAction(e, openSwitch(this) !== null) : null;
     if (switching) return switchKey(this, switching, cx);
