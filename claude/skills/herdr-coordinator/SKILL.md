@@ -83,13 +83,15 @@ Your user comments on elements, and you answer in the same thread:
 
 Once the design is agreed, every child's task names the design file and the element ids (and labels) of the part it owns, so children work from the diagram. The diagram is a reference only: don't put child status on it.
 
+When your user agrees a design, add one line to Decisions in `notes.md`: the drawing's path, what was decided and the key element ids, so every coordinator in the space can find it without reading the JSON. Update that line when the design changes; don't copy the diagram into the notes. Another coordinator's drawing is the path in its terminal's `design` label, readable by any coordinator in the space: read it, but never edit it unless its owner agrees.
+
 ## Keeping the record
 
 Your knowledge dir is `${COORDINATOR_HOME:-$HOME/.claude/coordinator}/spaces/<space>/` (the session start context names it), shared by every coordinator in the space. `notes.md` there is the topic notes, with these headings: Goal, Workstreams (one line per coordinator), Decisions, Open questions. Keep your own Workstreams line current and add to Decisions and Open questions in small edits, never a whole-file rewrite. Keep your own plan, children and next step in `coordinators/<session name>.md` (your terminal address when the session is unnamed), and update it after each spawn, review or user decision, so a successor can take over from it alone. `ledger.jsonl` beside it is written by hcoord (one line per spawn, review, handoff, kill, adopt, lend and return; the latest spawn, adopt, lend or return decides who controls a child): read it, never edit it. The whole folder is private and local: never commit, push or paste it anywhere (see `AGENTS.md` in it).
 
 ## Taking over
 
-When you start in a space that already has a record (a new coordinator, or a recreated space), read `notes.md`, your `coordinators/<name>.md` and the ledger. The session start context lists your own surviving children and those whose coordinator is gone. Run `hcoord ls`, then `hcoord adopt` (or `hcoord adopt --from <space-id>` for the old space's children) to take surviving children and list orphaned worktrees; it skips children a live coordinator controls. SendMessage each adopted child that you are its coordinator now. The git branches `agent/<name>` are the ground truth when the notes and ledger disagree.
+When you start in a space that already has a record (a new coordinator, or a recreated space), read `notes.md`, your `coordinators/<name>.md` and the ledger. The session start context lists your own surviving children and those whose coordinator is gone. Run `hcoord ls`, then `hcoord adopt` (or `hcoord adopt --from <space-id>` for the old space's children) to take surviving children and list orphaned worktrees; it skips children a live coordinator controls. SendMessage each adopted child that you are its coordinator now. Also look in `designs/`. When your predecessor's drawing is there (named after its session or terminal, or the path in its old terminal's `design` label), keep working on it: set your own label to it (`hc label <your terminal> design=<absolute path>`) instead of starting a new file, and check its open threads with `hdesign notes <file>`. The git branches `agent/<name>` are the ground truth when the notes and ledger disagree.
 
 ## Other coordinators
 
