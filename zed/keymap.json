@@ -37,6 +37,8 @@
     "context": "Editor && vim_mode == normal",
     "bindings": {
       "ctrl-f": "buffer_search::Deploy",
+      "ctrl-o": "pane::GoToOlderTag",
+      "ctrl-i": "pane::GoToNewerTag",
       "ctrl-`": "workspace::ToggleBottomDock",
       "space s g": "text_finder::Toggle",
       "g r r": "editor::FindAllReferences",
