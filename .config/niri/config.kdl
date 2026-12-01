@@ -112,7 +112,7 @@ input {
 // Find more information on the wiki:
 // https://niri-wm.github.io/niri/Configuration:-Layout
 layout {
-    // Window gaps are set at the end of this file, after the DMS includes.
+    // Window gaps live in gaps.kdl, included after the DMS includes.
 
     // When to center a column when changing focus, options are:
     // - "never", default behavior, focusing an off-screen column will keep at the left
@@ -640,8 +640,5 @@ include "dms/layout.kdl"
 include "dms/binds.kdl"
 include "dms/input.kdl"
 
-// dms/layout.kdl sets gaps 20, so this block must stay after its include to win.
-// Outer edge = gaps + struts = 20px, a bit roomier than the 12px between windows.
-layout {
-    gaps 12
-}
+// Must stay after dms/layout.kdl so its gaps override the DMS value.
+include "gaps.kdl"

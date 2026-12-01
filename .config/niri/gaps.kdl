@@ -1,0 +1,6 @@
+// dms/layout.kdl sets gaps 20. A file may hold only one layout block, so this
+// override lives here and is included after the DMS includes in config.kdl.
+// Outer edge = gaps + struts (8 in config.kdl) = 20px, a bit roomier than the 12px between windows.
+layout {
+    gaps 12
+}
