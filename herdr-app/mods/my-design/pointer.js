@@ -11,6 +11,7 @@ import { doubleClickEditor, textToolEditor } from "./editing.js";
 import { pressSelection, clickSelection, boxSelection, stillThere } from "./select.js";
 import { grabAt } from "./handles.js";
 import { closeCard } from "./comment.js";
+import { dragCardResize, endCardResize } from "./cardsize.js";
 
 // Event positions and sizes come in window px; the layout is in px at zoom 1.
 export const appZoom = () => Number(settings()?.zoom) || 1;
@@ -83,6 +84,9 @@ export function pressMiddle(pane, e, cx) {
 export function move(pane, e, cx) {
   // Where Cmd or Ctrl+V pastes, as Excalidraw pastes at the last pointer position.
   pane.pointer = local(e);
+  // A release outside the window sends no mouse up: the next move without the button ends the drag.
+  if (pane.cardResize && e.pressed_button !== "left") return endCardResize(pane);
+  if (pane.cardResize) return dragCardResize(pane, { x: e.position.x / appZoom(), y: e.position.y / appZoom() }, cx);
   if (!pane.view || (!pane.drag && !pane.gesture)) return;
   // A release outside the window sends no mouse up: the next move without the button ends the drag.
   if (e.pressed_button !== heldButton(pane.drag)) return release(pane, cx);
@@ -104,6 +108,7 @@ export function move(pane, e, cx) {
 
 /** @param {import("./main.js").default} pane */
 export function release(pane, cx) {
+  endCardResize(pane);
   const g = pane.gesture;
   // Every left release in the window comes here, over terminals too: only one ending this pane's drag redraws.
   if (!g && !pane.drag) return;

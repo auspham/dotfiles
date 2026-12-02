@@ -5,6 +5,8 @@ import { v_flex, h_flex, Textarea } from "gpui-base";
 import { theme } from "herdr";
 import { threadOf, threadChip, pinsFor, screenBox, cardSpot, subjectOf } from "./threads.js";
 import { toggleCard, sendReply, resolveCard } from "./comment.js";
+import { startCardResize } from "./cardsize.js";
+import { appZoom } from "./pointer.js";
 
 const CARD_W = 320;
 const CARD_MAX_H = 420;
@@ -41,17 +43,33 @@ function pinView(pane, t, pin) {
 function cardView(pane, t, scene, el) {
   const thread = threadOf(el) ?? { id: "", resolved: false, posts: [] };
   const height = Math.min(CARD_MAX_H, pane.size.height - PANE_MARGIN);
-  const at = cardSpot(screenBox(el, pane.view), pane.size, { width: CARD_W, height });
+  // Once resized the card keeps the box the grip gave it; until then cardSpot places it.
+  const box = pane.card.box ?? { ...cardSpot(screenBox(el, pane.view), pane.size, { width: CARD_W, height }), width: CARD_W, height };
+  const resized = pane.card.box !== undefined;
   const now = Date.now();
   const posts = thread.posts.map((post, i) => postView(t, post, i === 0, now));
   // The wheel scrolls the posts, not the canvas.
-  return stopPresses(v_flex().id("comment-card")).absolute().left(at.x).top(at.y).w(CARD_W).max_h(height).overflow_hidden()
+  return stopPresses(v_flex().id("comment-card")).on_size_change((size, cx) => rememberDrawn(pane, size, cx)).absolute().left(box.x).top(box.y).w(box.width).when(resized, (e) => e.h(box.height)).max_h(resized ? box.height : height).overflow_hidden()
     .rounded(6).border_1().border_color(t.accent).bg(t.raised).shadow_md().font_family(SANS).text_size(13).text_color(t.foreground)
     .on_scroll_wheel((_e, cx) => cx.stop_propagation())
     .child(header(t, subjectOf(scene.raw, el.id), thread))
-    .when(posts.length > 0, (e) => e.child(v_flex().id("comment-posts").min_h(0).flex_shrink(1).overflow_y_scroll().border_b_1().border_color(t.border).children(posts)))
-    .child(footer(pane, t, thread));
+    .when(posts.length > 0, (e) => e.child(v_flex().id("comment-posts").min_h(0).flex_shrink(1).when(resized, (x) => x.flex_1()).overflow_y_scroll().border_b_1().border_color(t.border).children(posts)))
+    .child(footer(pane, t, thread))
+    .child(grip(pane, t, box));
 }
+
+// The card's drawn height, which a short card has less of than its box says, so a drag starts from what is on screen.
+function rememberDrawn(pane, size, cx) {
+  const drawn = { width: size.width / appZoom(), height: size.height / appZoom() };
+  if (!pane.card || (pane.card.drawn?.height === drawn.height && pane.card.drawn?.width === drawn.width)) return;
+  pane.card.drawn = drawn;
+  cx.notify();
+}
+
+// The corner to drag, at the card's bottom right.
+const grip = (pane, t, box) => div().id("card-grip").absolute().right(0).bottom(0).size(16).cursor_nwse_resize()
+  .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); startCardResize(pane, { ...box, ...pane.card?.drawn }, { x: e.position.x / appZoom(), y: e.position.y / appZoom() }); })
+  .child(div().absolute().right(4).bottom(4).size(7).border_r_1().border_b_1().border_color(t.muted));
 
 const header = (t, subject, thread) => h_flex().h(34).flex_none().px(14).gap(8).items_center().border_b_1().border_color(t.border)
   .child(div().flex_1().min_w(0).truncate().text_size(12).font_medium().text_color(t.muted).child(subject))

@@ -47,6 +47,8 @@ export default class Design extends View {
     this.pointer = null;
     // The element whose comment card is open, and its reply box (comment.js).
     this.card = null;
+    // The card's grip while it is held (cardsize.js).
+    this.cardResize = null;
     this.reply = newReplyBox(this);
     // Find on canvas while it is open, else null, and its query box (searchbox.js).
     this.search = null;
