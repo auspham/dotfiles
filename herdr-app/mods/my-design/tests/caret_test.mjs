@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { caretSpot } from "../caret.js";
+import { caretSpot, lineOffset } from "../caret.js";
 import { wrapText } from "../wrap.js";
 
 // Every ASCII character of Comic Shanns at size 20 is 11 wide, and a line is 25 tall.
@@ -36,3 +36,14 @@ const label = (typed, maxWidth) => ({ text: wrapText(typed, 20, maxWidth), conta
   assert.deepEqual(caretSpot("", 0, text), { x: 0, y: 0, height: 60 }, "an empty label's caret is as tall as its font's line");
 }
 console.log("caret_test ok");
+{
+  const typed = "ab\nabcd";
+  const base = { text: typed, containerId: "box", fontSize: 20, lineHeight: 1.25, width: 44 };
+  const spot = (textAlign, offset) => caretSpot(typed, offset, { ...base, textAlign });
+  assert.deepEqual(spot("left", 1), { x: 11, y: 0, height: 25 }, "a left line starts at the text's left edge");
+  assert.deepEqual(spot("center", 1), { x: 11 + 11, y: 0, height: 25 }, "a centred line starts half its spare width in");
+  assert.deepEqual(spot("right", 1), { x: 11 + 22, y: 0, height: 25 }, "a right line starts all its spare width in");
+  assert.deepEqual(spot("center", 5), { x: 22, y: 25, height: 25 }, "on a centred line the caret is at its offset plus the width before it");
+  assert.deepEqual(spot("center", 7), { x: 44, y: 25, height: 25 }, "a line as wide as the text is not shifted");
+  assert.deepEqual(lineOffset({ ...base, textAlign: "center" }, "ab"), 11, "a short centred line is moved by half the spare width");
+}

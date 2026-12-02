@@ -3,14 +3,24 @@
 import { lineWidth, LINE_HEIGHT } from "./build.js";
 
 const isSpace = (c) => c !== undefined && /\s/.test(c);
+const ALIGN_SHARE = { center: 0.5, right: 1 };
+
+/** The lines as the textarea's box shows them: a label's saved wrapped text, a free text as typed. */
+export const shownText = (typed, text) => (text.containerId ? text.text : typed);
+
+/** How far a line starts from the text's left edge: nothing for left, half the spare width for centre, all of it for right, as the saved text is laid out. @param {{ textAlign?: string, width?: number, fontSize: number }} text */
+export function lineOffset(text, line) {
+  const share = ALIGN_SHARE[text.textAlign];
+  return share ? share * Math.max(0, text.width - lineWidth(line, text.fontSize)) : 0;
+}
 
 /**
  * Where a caret at `offset` (UTF-16) in the typed text sits, in scene units from the text's top left, and how tall it is.
  * A label's textarea wraps as its saved `text` is wrapped (editorBox sizes it so), so the caret is found on those lines; a free text's textarea does not wrap.
- * @param {string} typed @param {number} offset @param {{ text: string, containerId: string | null, fontSize: number, lineHeight?: number }} text
+ * @param {string} typed @param {number} offset @param {{ text: string, containerId: string | null, fontSize: number, lineHeight?: number, textAlign?: string, width?: number }} text
  */
 export function caretSpot(typed, offset, text) {
-  const wrapped = text.containerId ? text.text : typed;
+  const wrapped = shownText(typed, text);
   let i = 0, j = 0, line = 0, start = 0;
   const nextLine = () => { line++; j++; start = j; };
   while (i < offset) {
@@ -25,5 +35,7 @@ export function caretSpot(typed, offset, text) {
   // Just before a word the wrap moved down, the caret is at the start of its new line.
   if (wrapped[j] === "\n" && typed[i] !== undefined && !isSpace(typed[i])) nextLine();
   const height = text.fontSize * (text.lineHeight ?? LINE_HEIGHT);
-  return { x: lineWidth(wrapped.slice(start, j), text.fontSize), y: line * height, height };
+  const end = wrapped.indexOf("\n", start);
+  const whole = wrapped.slice(start, end < 0 ? undefined : end);
+  return { x: lineOffset(text, whole) + lineWidth(wrapped.slice(start, j), text.fontSize), y: line * height, height };
 }

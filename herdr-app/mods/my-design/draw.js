@@ -47,7 +47,7 @@ function drawElement(el, z, layers, mask) {
 }
 
 /** One row per line, placed in the element's box by textAlign and verticalAlign as Excalidraw lays them out. */
-function textLines(el, z) {
+export function textLines(el, z) {
   const lines = el.text.split("\n");
   const lineHeight = el.fontSize * el.lineHeight;
   const top = VERTICAL_SHARE[el.verticalAlign] * (el.height - lines.length * lineHeight);

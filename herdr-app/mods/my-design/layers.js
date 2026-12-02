@@ -43,7 +43,7 @@ export function drawLayers(pane) {
   if (frame) layers.push(...drawHandles(frame, view));
   if (pointed) layers.push(...drawPointHandles(absolutePoints(pointed), view));
   if (gesture?.kind === "box" && view) layers.push(drawSelectionBox(gesture.start, gesture.at, view));
-  if (box && view) layers.push(drawEditor(box, pane.input, view, pane.caret?.on ?? false));
+  if (box && view) layers.push(...drawEditor(box, pane.input, view, pane.caret?.on ?? false));
   const row = drawSwitchRow(pane);
   if (row) layers.push(row);
   const tools = toolButtons(pane.tool, pane.locked, (tool, cx) => pane.pickTool(tool, cx), (cx) => pane.toggleLock(cx));
