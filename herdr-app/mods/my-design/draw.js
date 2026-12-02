@@ -4,17 +4,13 @@ import { div } from "gpui-kit";
 import { elementLayers, FRAME } from "./paths.js";
 import { cornerRects, sideRects, CORNERS, SIDES } from "./handles.js";
 import { withResizeCursor } from "./toolbar.js";
+import { tint, ui } from "./theme.js";
 
 /** Excalidraw's fontFamily 8, bundled in fonts/ under this family name. Other families use Herdr's UI font. */
 export const COMIC_SHANNS = "Comic Shanns Regular";
-const SELECTION = "#6965db";
 const SELECTION_PAD = 4;
 // Excalidraw's point handle: a 10 px circle, white at 90%, outlined in #5e5ad8.
 const POINT_SIZE = 10;
-const POINT_FILL = "#ffffffe6";
-const POINT_INK = "#5e5ad8";
-// Excalidraw's rgba(0, 0, 200, 0.04).
-const SELECTION_FILL = "#0000c80a";
 const VERTICAL_SHARE = { top: 0, middle: 0.5, bottom: 1 };
 
 /**
@@ -44,9 +40,9 @@ export function drawScene(scene, view, cache) {
 function drawElement(el, z, layers, mask) {
   let box = div().absolute().left(el.x * z).top(el.y * z).w(Math.max(1, el.width * z)).h(Math.max(1, el.height * z));
   if (el.opacity < 100) box = box.opacity(el.opacity / 100);
-  if (el.type === "text") return (mask ? box.bg(mask) : box).children(textLines(el, z));
+  if (el.type === "text") return (mask ? box.bg(tint(mask)) : box).children(textLines(el, z));
   // Paths may reach outside the box (points left of x, arrowheads, strokes): GPUI paints them anyway.
-  const painted = layers.map((layer) => window.paint_path(layer.path, layer.color).absolute().left(0).top(0).size_full());
+  const painted = layers.map((layer) => window.paint_path(layer.path, tint(layer.color)).absolute().left(0).top(0).size_full());
   return box.children(el.type === "frame" ? [...painted, frameName(el, z)] : painted);
 }
 
@@ -57,7 +53,7 @@ function textLines(el, z) {
   const top = VERTICAL_SHARE[el.verticalAlign] * (el.height - lines.length * lineHeight);
   return lines.map((line, i) => {
     let row = div().absolute().left(0).top((top + i * lineHeight) * z).w(el.width * z).h(lineHeight * z)
-      .whitespace_nowrap().text_size(el.fontSize * z).line_height(`${lineHeight * z}px`).text_color(el.strokeColor);
+      .whitespace_nowrap().text_size(el.fontSize * z).line_height(`${lineHeight * z}px`).text_color(tint(el.strokeColor));
     if (el.fontFamily === 8) row = row.font_family(COMIC_SHANNS);
     if (el.textAlign === "center") row = row.text_center();
     if (el.textAlign === "right") row = row.text_right();
@@ -68,7 +64,7 @@ function textLines(el, z) {
 function frameName(el, z) {
   const height = FRAME.nameSize * 1.25;
   return div().absolute().left(0).top(-(height + FRAME.nameOffset)).w(Math.max(1, el.width * z)).h(height)
-    .text_size(FRAME.nameSize).line_height(`${height}px`).text_color(FRAME.name).truncate().child(el.name ?? "Frame");
+    .text_size(FRAME.nameSize).line_height(`${height}px`).text_color(ui().frameName).truncate().child(el.name ?? "Frame");
 }
 
 /** An outline a few px outside a scene box at any zoom: solid around each selected element, dashed around a whole multi-selection, as Excalidraw draws them. @param {import("./bounds.js").Box} b @param {import("./view.js").View} view */
@@ -76,7 +72,7 @@ export function drawSelection(b, view, dashed) {
   const z = view.zoom;
   const w = b.width * z + 2 * SELECTION_PAD, h = b.height * z + 2 * SELECTION_PAD;
   const outline = div().absolute().left(view.x + b.x * z - SELECTION_PAD).top(view.y + b.y * z - SELECTION_PAD).w(w).h(h)
-    .border(1).border_color(SELECTION);
+    .border(1).border_color(ui().selection);
   return dashed ? outline.border_dashed() : outline.rounded(2);
 }
 
@@ -84,7 +80,7 @@ export function drawSelection(b, view, dashed) {
 export function drawSelectionBox(a, b, view) {
   const z = view.zoom;
   return div().absolute().left(view.x + Math.min(a.x, b.x) * z).top(view.y + Math.min(a.y, b.y) * z)
-    .w(Math.abs(b.x - a.x) * z).h(Math.abs(b.y - a.y) * z).bg(SELECTION_FILL).border(1).border_color(SELECTION);
+    .w(Math.abs(b.x - a.x) * z).h(Math.abs(b.y - a.y) * z).bg(ui().box).border(1).border_color(ui().selection);
 }
 
 /**
@@ -96,12 +92,12 @@ export function drawHandles(frame, view) {
   const place = (r) => div().absolute().left(view.x + r.x * z).top(view.y + r.y * z).w(r.width * z).h(r.height * z);
   // Sides first, so a corner is on top where they meet, as the press checks corners first.
   const strips = SIDES.map((h) => withResizeCursor(place(sides[h]), h));
-  const squares = CORNERS.map((h) => withResizeCursor(place(corners[h]).bg("#ffffff").border(1).border_color(SELECTION).rounded(2), h));
+  const squares = CORNERS.map((h) => withResizeCursor(place(corners[h]).bg(ui().handle).border(1).border_color(ui().selection).rounded(2), h));
   return [...strips, ...squares];
 }
 
 /** A handle on each point of an arrow or line, the same size at any zoom. @param {{ x: number, y: number }[]} points scene points @param {import("./view.js").View} view */
 export function drawPointHandles(points, view) {
   return points.map((p) => div().absolute().left(view.x + p.x * view.zoom - POINT_SIZE / 2).top(view.y + p.y * view.zoom - POINT_SIZE / 2)
-    .size(POINT_SIZE).rounded_full().bg(POINT_FILL).border(1).border_color(POINT_INK).cursor_pointer());
+    .size(POINT_SIZE).rounded_full().bg(ui().point).border(1).border_color(ui().pointInk).cursor_pointer());
 }

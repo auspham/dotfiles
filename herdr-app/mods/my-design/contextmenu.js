@@ -16,6 +16,8 @@ import { copiedStyle, pasteStyleChanges } from "./styles.js";
 import { flipChanges } from "./flip.js";
 import { duplicateChanges } from "./duplicate.js";
 import { lockChanges } from "./lock.js";
+import { isDark, toggleTheme } from "./appearance.js";
+import { isThemeKey } from "./theme.js";
 
 // Excalidraw's red for Delete, and its hover background.
 const DANGER = "#f03e3e";
@@ -41,6 +43,11 @@ export function openMenu(pane, e, cx) {
 export function menuKey(pane, e, cx) {
   if (pane.menu && e.key === "escape") {
     pane.menu = null;
+    cx.notify();
+    return true;
+  }
+  if (isThemeKey(e)) {
+    toggleTheme();
     cx.notify();
     return true;
   }
@@ -75,7 +82,8 @@ function runItem(pane, id, target, cx) {
   } else if (id === "lock") {
     const lock = lockChanges(raw, ids);
     write(pane, lock.changes, lock.selected, cx);
-  } else if (id === "selectAll") pane.selected = selectAll(pane.scene.elements);
+  } else if (id === "theme") toggleTheme();
+  else if (id === "selectAll") pane.selected = selectAll(pane.scene.elements);
   else if (id === "comment") return openCard(pane, ids[0], cx);
   cx.notify();
 }
@@ -99,7 +107,7 @@ export function drawMenu(pane) {
   if (!menu || !pane.scene) return null;
   const t = theme();
   const selected = pane.scene.raw.filter((el) => pane.selected.includes(el.id));
-  const rows = menuItems(menu.kind, selected, isMac()).map((item, i) => (item === SEPARATOR ? separator(i, t) : row(pane, item, t)));
+  const rows = menuItems(menu.kind, selected, isMac(), isDark()).map((item, i) => (item === SEPARATOR ? separator(i, t) : row(pane, item, t)));
   const list = div().id("context-menu").flex().flex_col().py(8).min_w(152).rounded(4).border(1).border_color(t.border).bg(t.popover).shadow_md()
     .on_mouse_down_out((_e, cx) => { pane.menu = null; cx.notify(); })
     .on_mouse_down("right", (_e, cx) => cx.stop_propagation())

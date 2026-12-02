@@ -8,20 +8,20 @@ const ELEMENT_MENU = [
   "sendBackward", "bringForward", "sendToBack", "bringToFront", SEPARATOR,
   "flipHorizontal", "flipVertical", SEPARATOR, "duplicate", "lock", SEPARATOR, "comment", SEPARATOR, "delete",
 ];
-const CANVAS_MENU = ["paste", SEPARATOR, "selectAll"];
+const CANVAS_MENU = ["paste", SEPARATOR, "selectAll", SEPARATOR, "theme"];
 
 const LABELS = {
   cut: "Cut", copy: "Copy", paste: "Paste", copyStyles: "Copy styles", pasteStyles: "Paste styles",
   sendBackward: "Send backward", bringForward: "Bring forward", sendToBack: "Send to back", bringToFront: "Bring to front",
   flipHorizontal: "Flip horizontal", flipVertical: "Flip vertical", duplicate: "Duplicate", lock: "Lock",
-  comment: "Comment", delete: "Delete", selectAll: "Select all",
+  comment: "Comment", delete: "Delete", selectAll: "Select all", theme: "Dark mode",
 };
 
 // Master's shortcutMap; Comment has none.
 const SHORTCUTS = {
   cut: "CtrlOrCmd+X", copy: "CtrlOrCmd+C", paste: "CtrlOrCmd+V", copyStyles: "CtrlOrCmd+Alt+C", pasteStyles: "CtrlOrCmd+Alt+V",
   sendBackward: "CtrlOrCmd+[", bringForward: "CtrlOrCmd+]", flipHorizontal: "Shift+H", flipVertical: "Shift+V",
-  duplicate: "CtrlOrCmd+D", lock: "CtrlOrCmd+Shift+L", delete: "Delete", selectAll: "CtrlOrCmd+A",
+  duplicate: "CtrlOrCmd+D", lock: "CtrlOrCmd+Shift+L", delete: "Delete", selectAll: "CtrlOrCmd+A", theme: "Alt+Shift+D",
 };
 
 /** The layer move each z-order item makes (order.js). @type {Record<string, import("./order.js").LayerMove>} */
@@ -42,9 +42,10 @@ function shortcutOf(id, mac) {
 
 /**
  * What the menu shows: for an element, or for the canvas. Lock reads Unlock when any selected element is locked, as master's label does; Comment shows for one selected element, since a thread is on one; a separator never leads or doubles, as ContextMenu drops them.
- * @param {"element" | "canvas"} kind @param {object[]} selected the selected raw elements @param {boolean} mac @returns {(MenuItem | typeof SEPARATOR)[]}
+ * Theme reads Light mode while the pane is dark.
+ * @param {"element" | "canvas"} kind @param {object[]} selected the selected raw elements @param {boolean} mac @param {boolean} dark @returns {(MenuItem | typeof SEPARATOR)[]}
  */
-export function menuItems(kind, selected, mac) {
+export function menuItems(kind, selected, mac, dark) {
   const ids = kind === "element" ? ELEMENT_MENU : CANVAS_MENU;
   const items = [];
   for (const id of ids) {
@@ -54,7 +55,7 @@ export function menuItems(kind, selected, mac) {
     }
     if (id === "lock" && !selected.length) continue;
     if (id === "comment" && selected.length !== 1) continue;
-    const label = id === "lock" && selected.some((el) => el.locked) ? "Unlock" : LABELS[id];
+    const label = id === "lock" && selected.some((el) => el.locked) ? "Unlock" : id === "theme" && dark ? "Light mode" : LABELS[id];
     items.push({ id, label, shortcut: shortcutOf(id, mac), danger: id === "delete" });
   }
   return items;

@@ -24,6 +24,8 @@ import { openMenu, menuKey } from "./contextmenu.js";
 import { newReplyBox, cardKey } from "./comment.js";
 import { bindPaneKeys, boundKey } from "./panekeys.js";
 import { newQueryBox, searchKey } from "./searchbox.js";
+import { isDark } from "./appearance.js";
+import { setDark, tint } from "./theme.js";
 
 export default class Design extends View {
   init(_props, cx) {
@@ -158,7 +160,8 @@ export default class Design extends View {
   }
 
   render() {
-    let root = div().id("root").size_full().relative().overflow_hidden().bg(this.scene?.background ?? "#ffffff")
+    setDark(isDark());
+    let root = div().id("root").size_full().relative().overflow_hidden().bg(tint(this.scene?.background ?? "#ffffff"))
       .track_focus(this.focus)
       .on_size_change((size, cx) => { this.size = { width: size.width / appZoom(), height: size.height / appZoom() }; cx.notify(); })
       .on_scroll_wheel((e, cx) => this.onWheel(e, cx))

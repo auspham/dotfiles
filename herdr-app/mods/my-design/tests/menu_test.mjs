@@ -9,7 +9,9 @@ assert.deepEqual(names(menuItems("element", [box], true)), [
   "Cut", "Copy", "Paste", "|", "Copy styles", "Paste styles", "|", "Send backward", "Bring forward", "Send to back", "Bring to front", "|",
   "Flip horizontal", "Flip vertical", "|", "Duplicate", "Lock", "|", "Comment", "|", "Delete",
 ], "the element menu lists master's items in master's order and groups, Comment alone before Delete");
-assert.deepEqual(names(menuItems("canvas", [], true)), ["Paste", "|", "Select all"], "the canvas menu has Paste and Select all, and no Comment");
+assert.deepEqual(names(menuItems("canvas", [], true)), ["Paste", "|", "Select all", "|", "Dark mode"], "the canvas menu has Paste, Select all and the theme, and no Comment");
+assert.equal(names(menuItems("canvas", [], true, true)).at(-1), "Light mode", "the theme item offers Light mode while the pane is dark");
+assert.equal(menuItems("canvas", [], true).at(-1).shortcut, "Option+Shift+D", "the theme item shows Alt+Shift+D, as Option on a Mac");
 assert.deepEqual(names(menuItems("element", [box, { ...box, id: "b" }], true)).slice(-3), ["Lock", "|", "Delete"], "with several selected there is no Comment, since a thread is on one element");
 assert.equal(names(menuItems("element", [box, { ...box, id: "b", locked: true }], true)).includes("Unlock"), true, "Lock reads Unlock when a selected element is locked");
 {
