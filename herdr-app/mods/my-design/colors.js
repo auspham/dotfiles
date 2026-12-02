@@ -1,0 +1,3 @@
+// The quick-pick colours, from Excalidraw's packages/common/src/colors.ts: the top row of picks first, then the other hues of COLOR_PALETTE at the same shade its picks use (strokes DEFAULT_ELEMENT_STROKE_COLOR_INDEX 4, backgrounds DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX 1).
+export const STROKES = ["#1e1e1e", "#e03131", "#2f9e44", "#1971c2", "#f08c00", "#343a40", "#c2255c", "#9c36b5", "#6741d9", "#0c8599", "#099268", "#e8590c", "#846358", "#ffffff"];
+export const BACKGROUNDS = ["transparent", "#ffc9c9", "#b2f2bb", "#a5d8ff", "#ffec99", "#e9ecef", "#fcc2d7", "#eebefa", "#d0bfff", "#99e9f2", "#96f2d7", "#ffd8a8", "#eaddd7"];

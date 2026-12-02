@@ -7,10 +7,8 @@ import { layerChanges } from "./order.js";
 import { sharedStyle } from "./select.js";
 import { ICONS } from "./toolbar.js";
 import { ui } from "./theme.js";
+import { STROKES, BACKGROUNDS } from "./colors.js";
 
-// Excalidraw's top row of picks for each.
-const STROKES = ["#1e1e1e", "#e03131", "#2f9e44", "#1971c2", "#f08c00"];
-const BACKGROUNDS = ["transparent", "#ffc9c9", "#b2f2bb", "#a5d8ff", "#ffec99"];
 const WIDTHS = [{ value: 1, label: "Thin", icon: "stroke-width-thin" }, { value: 2, label: "Bold", icon: "stroke-width-bold" }, { value: 4, label: "Extra bold", icon: "stroke-width-extra-bold" }];
 const STROKE_STYLES = [{ value: "solid", label: "Solid", icon: "stroke-style-solid" }, { value: "dashed", label: "Dashed", icon: "stroke-style-dashed" }, { value: "dotted", label: "Dotted", icon: "stroke-style-dotted" }];
 const EDGES = [{ value: "sharp", label: "Sharp", icon: "edge-sharp" }, { value: "round", label: "Round", icon: "edge-round" }];
@@ -87,9 +85,10 @@ function section(title, children, gap = 8) {
 /** A 22 px colour swatch, ringed just outside when picked as in Excalidraw; transparent shows a checkerboard. */
 function swatch(id, color, picked, onPress) {
   const transparent = color === "transparent";
+  const pale = transparent || color === "#ffffff";
   const checks = transparent ? [0, 1, 2, 3].map((i) => div().size(10).bg(i === 0 || i === 3 ? ui().checker : ui().checkerLight)) : [];
   const fill = div().size(22).flex().flex_wrap().overflow_hidden().rounded(4).bg(transparent ? ui().swatch : color)
-    .border(1).border_color(transparent ? ui().outline : color).children(checks);
+    .border(1).border_color(pale ? ui().outline : color).children(checks);
   return div().id(id).size(24).rounded(5).border(1).border_color(picked ? ui().ring : ui().island).cursor_pointer()
     .on_mouse_down("left", (_e, cx) => { cx.stop_propagation(); onPress(cx); }).child(fill);
 }
