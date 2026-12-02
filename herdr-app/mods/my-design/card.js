@@ -1,7 +1,7 @@
 // The comment pins and the open card, drawn natively in the theme's colours as the Changes panel draws its comment cards: a pin with the post count at the top right of every element with an open thread, and beside the element the open card with its posts, a status chip, a reply box, Send and Resolve.
 
 import { div } from "gpui-kit";
-import { v_flex, h_flex, Textarea } from "gpui-base";
+import { v_flex, h_flex, Textarea, TextView } from "gpui-base";
 import { theme } from "herdr";
 import { threadOf, threadChip, pinsFor, screenBox, cardSpot, subjectOf } from "./threads.js";
 import { toggleCard, sendReply, resolveCard } from "./comment.js";
@@ -47,7 +47,7 @@ function cardView(pane, t, scene, el) {
   const box = pane.card.box ?? { ...cardSpot(screenBox(el, pane.view), pane.size, { width: CARD_W, height }), width: CARD_W, height };
   const resized = pane.card.box !== undefined;
   const now = Date.now();
-  const posts = thread.posts.map((post, i) => postView(t, post, i === 0, now));
+  const posts = thread.posts.map((post, i) => postView(t, post, i, now));
   // The wheel scrolls the posts, not the canvas.
   return stopPresses(v_flex().id("comment-card")).on_size_change((size, cx) => rememberDrawn(pane, size, cx)).absolute().left(box.x).top(box.y).w(box.width).when(resized, (e) => e.h(box.height)).max_h(resized ? box.height : height).overflow_hidden()
     .rounded(6).border_1().border_color(t.accent).bg(t.raised).shadow_md().font_family(SANS).text_size(13).text_color(t.foreground)
@@ -89,11 +89,16 @@ function ago(at, now) {
   return m < 1440 ? `${Math.floor(m / 60)}h ago` : `${Math.floor(m / 1440)}d ago`;
 }
 
-function postView(t, post, first, now) {
+// Raw HTML shows as text, since agents write these posts; links open as TextView does by default.
+const postBody = (t, post, index) => TextView.markdown(`post-${index}`, post.text).selectable().raw_html(false)
+  .ml(26).font_family(POST_FONT).text_size(13).text_color(t.foreground);
+
+function postView(t, post, index, now) {
+  const first = index === 0;
   const meta = h_flex().h(22).gap(8).items_center().child(avatar(t, post.by)).child(div().font_family(POST_FONT).font_bold().child(NAMES[post.by]))
     .when(post.at !== null, (e) => e.child(div().text_size(12).text_color(t.muted).child(ago(post.at ?? 0, now))));
   return v_flex().flex_none().px(14).py(10).gap(4).when(!first, (e) => e.border_t_1().border_color(t.border))
-    .child(meta).child(div().pl(26).font_family(POST_FONT).text_size(13).child(post.text));
+    .child(meta).child(postBody(t, post, index));
 }
 
 function footer(pane, t, thread) {
