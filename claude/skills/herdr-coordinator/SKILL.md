@@ -79,7 +79,7 @@ Your user comments on elements, and you answer in the same thread:
 
 - A thread lives in its element's own `customData.thread`: `{"id": "<id>", "resolved": false, "posts": [{"by": "user" | "coordinator", "text": "...", "at": <ms>}]}`, one per element. Excalidraw ignores `customData`, so the file still opens on excalidraw.com with no stray text.
 - The pane pings you in your terminal with one line: `[Design comment <element-id>] <subject>: <text>. File: <file>. Answer with hdesign answer <file> <element-id> "<answer>".` Read the file, answer in the thread, and when you agree on a change, change the diagram itself.
-- Answers go in the thread, never as drawn text on the canvas. Don't write threads by hand: list the open ones with `hdesign notes <file>`, answer with `hdesign answer <file> <element-id> "<text>"`, and when your user agrees, resolve with `hdesign resolve <file> <element-id>`.
+- Answers go in the thread, never as drawn text on the canvas. Answers may use markdown, which the card renders. Don't write threads by hand: list the open ones with `hdesign notes <file>`, answer with `hdesign answer <file> <element-id> "<text>"`, and when your user agrees, resolve with `hdesign resolve <file> <element-id>`.
 
 Once the design is agreed, every child's task names the design file and the element ids (and labels) of the part it owns, so children work from the diagram. The diagram is a reference only: don't put child status on it.
 

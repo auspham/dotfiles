@@ -53,6 +53,9 @@ others='del(.elements[] | select(.id == "r1"))'
 "$hdesign" answer "$file" x1 Yes it is >/dev/null || fail "answers another thread"
 [ "$(el x1 | jq -r '.customData.thread.posts[-1].text')" = "Yes it is" ] || fail "joins an unquoted answer's words"
 
+"$hdesign" answer "$file" x1 $'# Plan\n\n- one\n- two' >/dev/null || fail "answers with several lines"
+[ "$(el x1 | jq -r '.customData.thread.posts[-1].text')" = $'# Plan\n\n- one\n- two' ] || fail "keeps the newlines of a multi-line markdown answer"
+
 # The user saves an edit to the same box after hdesign read it and before it writes: its third read of the file is the compare before the write.
 race="$work/race.excalidraw"
 cp "$file" "$race"
