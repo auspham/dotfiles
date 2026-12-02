@@ -27,6 +27,9 @@ import { newQueryBox, searchKey } from "./searchbox.js";
 import { isDark } from "./appearance.js";
 import { setDark, tint } from "./theme.js";
 
+// The layout frame has radius 10 and a 1px border, so the content inside it needs 9 to follow the curve.
+const FRAME_INNER_RADIUS = 9;
+
 export default class Design extends View {
   init(_props, cx) {
     const file = props()?.file;
@@ -161,7 +164,7 @@ export default class Design extends View {
 
   render() {
     setDark(isDark());
-    let root = div().id("root").size_full().relative().overflow_hidden().bg(tint(this.scene?.background ?? "#ffffff"))
+    let root = div().id("root").size_full().relative().overflow_hidden().rounded_b(FRAME_INNER_RADIUS).bg(tint(this.scene?.background ?? "#ffffff"))
       .track_focus(this.focus)
       .on_size_change((size, cx) => { this.size = { width: size.width / appZoom(), height: size.height / appZoom() }; cx.notify(); })
       .on_scroll_wheel((e, cx) => this.onWheel(e, cx))
