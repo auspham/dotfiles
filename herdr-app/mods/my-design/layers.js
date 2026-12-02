@@ -13,6 +13,7 @@ import { drawSwitchRow } from "./switchrow.js";
 import { drawMenu } from "./contextmenu.js";
 import { drawThreads } from "./card.js";
 import { drawMatchMarks, drawSearchBox } from "./searchbox.js";
+import { drawGrid } from "./gridlayer.js";
 
 /** @param {import("./main.js").default} pane */
 export function drawLayers(pane) {
@@ -28,6 +29,8 @@ export function drawLayers(pane) {
   const box = pane.scene && pane.editor ? editorBox(pane.scene.raw, pane.editor, typed) : null;
   // The text being typed is drawn by the textarea alone; its empty box still masks an arrow's line.
   if (scene && box) scene = { ...scene, elements: scene.elements.map((el) => (el.id === box.text.id ? { ...el, text: "" } : el)) };
+  const grid = scene && view && pane.size ? drawGrid(scene.grid, view, pane.size) : null;
+  if (grid) layers.push(grid);
   if (scene && view) layers.push(drawScene(scene, view, pane.cache));
   layers.push(...drawMatchMarks(pane));
   const selected = scene && view ? scene.elements.filter((el) => pane.selected.includes(el.id)) : [];

@@ -1,6 +1,7 @@
 // Parses an .excalidraw file into the elements the pane draws, checking every field it reads. Pure: no herdr imports, so node can test it.
 
 import { moveLayers, restorePlaces } from "./order.js";
+import { parseGrid } from "./grid.js";
 
 const TYPES = ["rectangle", "ellipse", "diamond", "text", "arrow", "line", "freedraw", "frame"];
 const LINEAR = ["arrow", "line", "freedraw"];
@@ -15,7 +16,7 @@ const VERTICAL_ALIGNS = ["top", "middle", "bottom"];
  *   points?: [number, number][], pressures?: number[], simulatePressure?: boolean, startArrowhead?: string | null, endArrowhead?: string | null, elbowed?: boolean,
  *   text?: string, fontSize?: number, fontFamily?: number, textAlign?: string, verticalAlign?: string,
  *   lineHeight?: number, containerId?: string | null, name?: string | null }} Element
- * @typedef {{ raw: object[], elements: Element[], background: string }} Scene raw: the file's live elements as written, for edits; elements: those the pane draws
+ * @typedef {{ raw: object[], elements: Element[], background: string, grid: import("./grid.js").Grid }} Scene raw: the file's live elements as written, for edits; elements: those the pane draws
  */
 
 const isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -40,7 +41,7 @@ export function parseScene(text) {
   const raw = doc.elements.filter((el) => isObject(el) && typeof el.id === "string" && el.isDeleted !== true);
   const elements = raw.map(parseElement).filter((el) => el !== null);
   const appState = isObject(doc.appState) ? doc.appState : {};
-  return { scene: { raw, elements, background: parseColor(appState.viewBackgroundColor, "#ffffff") ?? "#ffffff" }, error: null };
+  return { scene: { raw, elements, background: parseColor(appState.viewBackgroundColor, "#ffffff") ?? "#ffffff", grid: parseGrid(appState) }, error: null };
 }
 
 /**

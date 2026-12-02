@@ -8,20 +8,20 @@ const ELEMENT_MENU = [
   "sendBackward", "bringForward", "sendToBack", "bringToFront", SEPARATOR,
   "flipHorizontal", "flipVertical", SEPARATOR, "duplicate", "lock", SEPARATOR, "comment", SEPARATOR, "delete",
 ];
-const CANVAS_MENU = ["paste", SEPARATOR, "selectAll", SEPARATOR, "theme"];
+const CANVAS_MENU = ["paste", SEPARATOR, "selectAll", SEPARATOR, "grid", "theme"];
 
 const LABELS = {
   cut: "Cut", copy: "Copy", paste: "Paste", copyStyles: "Copy styles", pasteStyles: "Paste styles",
   sendBackward: "Send backward", bringForward: "Bring forward", sendToBack: "Send to back", bringToFront: "Bring to front",
   flipHorizontal: "Flip horizontal", flipVertical: "Flip vertical", duplicate: "Duplicate", lock: "Lock",
-  comment: "Comment", delete: "Delete", selectAll: "Select all", theme: "Dark mode",
+  comment: "Comment", delete: "Delete", selectAll: "Select all", grid: "Toggle grid", theme: "Dark mode",
 };
 
 // Master's shortcutMap; Comment has none.
 const SHORTCUTS = {
   cut: "CtrlOrCmd+X", copy: "CtrlOrCmd+C", paste: "CtrlOrCmd+V", copyStyles: "CtrlOrCmd+Alt+C", pasteStyles: "CtrlOrCmd+Alt+V",
   sendBackward: "CtrlOrCmd+[", bringForward: "CtrlOrCmd+]", flipHorizontal: "Shift+H", flipVertical: "Shift+V",
-  duplicate: "CtrlOrCmd+D", lock: "CtrlOrCmd+Shift+L", delete: "Delete", selectAll: "CtrlOrCmd+A", theme: "Alt+Shift+D",
+  duplicate: "CtrlOrCmd+D", lock: "CtrlOrCmd+Shift+L", delete: "Delete", selectAll: "CtrlOrCmd+A", grid: "CtrlOrCmd+'", theme: "Alt+Shift+D",
 };
 
 /** The layer move each z-order item makes (order.js). @type {Record<string, import("./order.js").LayerMove>} */

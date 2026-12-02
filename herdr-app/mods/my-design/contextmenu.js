@@ -18,6 +18,7 @@ import { duplicateChanges } from "./duplicate.js";
 import { lockChanges } from "./lock.js";
 import { isDark, toggleTheme } from "./appearance.js";
 import { isThemeKey } from "./theme.js";
+import { isGridKey } from "./grid.js";
 
 // Excalidraw's red for Delete, and its hover background.
 const DANGER = "#f03e3e";
@@ -49,6 +50,10 @@ export function menuKey(pane, e, cx) {
   if (isThemeKey(e)) {
     toggleTheme();
     cx.notify();
+    return true;
+  }
+  if (pane.scene && isGridKey(e, isMac())) {
+    toggleGrid(pane, cx);
     return true;
   }
   const id = pane.scene ? keyItem(e, isMac()) : null;
@@ -83,8 +88,14 @@ function runItem(pane, id, target, cx) {
     const lock = lockChanges(raw, ids);
     write(pane, lock.changes, lock.selected, cx);
   } else if (id === "theme") toggleTheme();
+  else if (id === "grid") toggleGrid(pane, cx);
   else if (id === "selectAll") pane.selected = selectAll(pane.scene.elements);
   else if (id === "comment") return openCard(pane, ids[0], cx);
+  cx.notify();
+}
+
+function toggleGrid(pane, cx) {
+  pane.doc.setGrid(!pane.scene.grid.on, cx);
   cx.notify();
 }
 

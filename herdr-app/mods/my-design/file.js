@@ -2,7 +2,7 @@
 
 import { readTextFile, writeTextFile, watchFolder } from "herdr";
 import { parseScene, touchesFile, applyChanges } from "./scene.js";
-import { writeElements, carryOn, remember } from "./write.js";
+import { writeElements, writeAppState, carryOn, remember } from "./write.js";
 import { emptyHistory, recordEdit, stepChanges, afterUndo, afterRedo } from "./history.js";
 
 const NOTICE_MS = 5000;
@@ -61,6 +61,18 @@ export class DesignFile {
     this.scene = applyChanges(this.scene, changes, layer);
     this.unwritten++;
     return this.queue(() => this.save(changes, layer), cx);
+  }
+
+  /** Shows the grid on or off at once and writes it to the file's appState, which is no undo step. */
+  setGrid(on, cx) {
+    if (!this.scene) return;
+    this.scene = { ...this.scene, grid: { ...this.scene.grid, on } };
+    this.unwritten++;
+    this.queue(async () => {
+      try { await writeAppState(this.path, { gridModeEnabled: on }, { readTextFile, writeTextFile }); } catch (e) { this.notice = `Could not save: ${e instanceof Error ? e.message : e}`; }
+      this.unwritten--;
+      await this.reload();
+    }, cx);
   }
 
   /** Shows a notice for a few seconds, as an edit's is shown. */

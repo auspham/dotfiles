@@ -28,11 +28,29 @@ export async function writeElements(path, changed, io, layer = null) {
   }
 }
 
-async function mergeAndWrite(path, changed, io, layer) {
+async function readDoc(path, io) {
   const text = await io.readTextFile(path);
   if (text === null) throw new Error(`${path} does not exist`);
   const doc = JSON.parse(text);
   if (!isObject(doc) || !Array.isArray(doc.elements)) throw new Error(`${path} is not an Excalidraw file`);
+  return { text, doc };
+}
+
+/**
+ * Sets fields of the file's appState and nothing else, read fresh and written only if unchanged since, retried once as writeElements is.
+ * @param {string} path @param {Record<string, unknown>} patch @param {FileIO} io
+ */
+export async function writeAppState(path, patch, io) {
+  const attempt = async () => {
+    const { text, doc } = await readDoc(path, io);
+    const appState = { ...(isObject(doc.appState) ? doc.appState : {}), ...patch };
+    await io.writeTextFile(path, JSON.stringify({ ...doc, appState }, null, 2), text);
+  };
+  try { await attempt(); } catch { await attempt(); }
+}
+
+async function mergeAndWrite(path, changed, io, layer) {
+  const { text, doc } = await readDoc(path, io);
   const { elements, ...result } = mergeElements(doc.elements, changed, Date.now(), layer);
   await io.writeTextFile(path, JSON.stringify({ ...doc, elements }, null, 2), text);
   return result;
