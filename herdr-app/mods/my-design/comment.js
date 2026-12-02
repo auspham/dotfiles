@@ -8,6 +8,8 @@ import { pingCoordinator } from "./ping.js";
 export function newReplyBox(pane) {
   const reply = TextareaState.new({ placeholder: "Ask about this. Cmd+Enter sends" });
   reply.set_auto_grow(2, 6);
+  // A reply box in use is what Copy copies from, not an older post selection.
+  reply.on("focus", () => { pane.postSelection = null; });
   reply.on("submit", (e, cx) => { if (e?.secondary) sendReply(pane, cx); });
   return reply;
 }
@@ -15,6 +17,7 @@ export function newReplyBox(pane) {
 /** Opens an element's card with an empty reply box that has the keyboard. Nothing is written until the first Send. */
 export function openCard(pane, id, cx) {
   pane.card = { id };
+  pane.postSelection = null;
   pane.reply.set_value("");
   pane.reply.focus();
   cx.notify();
@@ -23,6 +26,7 @@ export function openCard(pane, id, cx) {
 export function closeCard(pane, cx) {
   if (!pane.card) return;
   pane.card = null;
+  pane.postSelection = null;
   pane.focus.focus();
   cx.notify();
 }

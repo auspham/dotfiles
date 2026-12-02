@@ -47,7 +47,7 @@ function cardView(pane, t, scene, el) {
   const box = pane.card.box ?? { ...cardSpot(screenBox(el, pane.view), pane.size, { width: CARD_W, height }), width: CARD_W, height };
   const resized = pane.card.box !== undefined;
   const now = Date.now();
-  const posts = thread.posts.map((post, i) => postView(t, post, i, now));
+  const posts = thread.posts.map((post, i) => postView(pane, t, post, i, now));
   // The wheel scrolls the posts, not the canvas.
   return stopPresses(v_flex().id("comment-card")).on_size_change((size, cx) => rememberDrawn(pane, size, cx)).absolute().left(box.x).top(box.y).w(box.width).when(resized, (e) => e.h(box.height)).max_h(resized ? box.height : height).overflow_hidden()
     .rounded(6).border_1().border_color(t.accent).bg(t.raised).shadow_md().font_family(SANS).text_size(13).text_color(t.foreground)
@@ -90,15 +90,16 @@ function ago(at, now) {
 }
 
 // Raw HTML shows as text, since agents write these posts; links open as TextView does by default.
-const postBody = (t, post, index) => TextView.markdown(`post-${index}`, post.text).selectable().raw_html(false)
+const postBody = (pane, t, post, index) => TextView.markdown(`post-${index}`, post.text).selectable().raw_html(false)
+  .on_selection_change((selection, cx) => { pane.postSelection = selection?.text ?? null; cx.notify(); })
   .ml(26).font_family(POST_FONT).text_size(13).text_color(t.foreground);
 
-function postView(t, post, index, now) {
+function postView(pane, t, post, index, now) {
   const first = index === 0;
   const meta = h_flex().h(22).gap(8).items_center().child(avatar(t, post.by)).child(div().font_family(POST_FONT).font_bold().child(NAMES[post.by]))
     .when(post.at !== null, (e) => e.child(div().text_size(12).text_color(t.muted).child(ago(post.at ?? 0, now))));
   return v_flex().flex_none().px(14).py(10).gap(4).when(!first, (e) => e.border_t_1().border_color(t.border))
-    .child(meta).child(postBody(t, post, index));
+    .child(meta).child(postBody(pane, t, post, index));
 }
 
 function footer(pane, t, thread) {

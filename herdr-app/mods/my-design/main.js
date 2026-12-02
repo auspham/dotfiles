@@ -22,6 +22,7 @@ import { arrowKeyAction, arrowKey, releaseModifiers } from "./arrowkeys.js";
 import { switchKeyAction, switchKey, openSwitch, tabAction, TAB_CONTEXT, TAB_BINDINGS } from "./switchkeys.js";
 import { openMenu, menuKey } from "./contextmenu.js";
 import { newReplyBox, cardKey } from "./comment.js";
+import { copyPostSelection } from "./postcopy.js";
 import { bindPaneKeys, boundKey } from "./panekeys.js";
 import { newQueryBox, searchKey } from "./searchbox.js";
 import { isDark } from "./appearance.js";
@@ -52,6 +53,8 @@ export default class Design extends View {
     this.pointer = null;
     // The element whose comment card is open, and its reply box (comment.js).
     this.card = null;
+    // The text selected in a card post (card.js), which Cmd or Ctrl+C copies before it copies elements (postcopy.js).
+    this.postSelection = null;
     // The card's grip while it is held (cardsize.js).
     this.cardResize = null;
     this.reply = newReplyBox(this);
@@ -74,7 +77,8 @@ export default class Design extends View {
     // Redrawn on every change, so the container grows and the box widens as the text does.
     this.input.on("change", (_e, cx) => cx.notify());
     cx.bind_keys(TAB_BINDINGS);
-    this.keys = bindPaneKeys(cx, appWindow()?.platform === "macos");
+    this.mac = appWindow()?.platform === "macos";
+    this.keys = bindPaneKeys(cx, this.mac);
     if (this.doc && !checking()) cx.spawn(async (cx) => this.doc.watch(cx));
   }
 
@@ -91,6 +95,7 @@ export default class Design extends View {
   }
 
   onKey(e, cx) {
+    if (copyPostSelection(this, e, this.mac, cx)) return;
     // While typing, keys belong to the textarea; only the ones that save reach the pane's own handling.
     if (this.editor) {
       if (savesTyping(e)) closeEditor(this, true, cx);

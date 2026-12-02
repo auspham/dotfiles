@@ -3,6 +3,7 @@
 
 import { TAB_CONTEXT } from "./switchkeys.js";
 import { isFindKey, openSearch } from "./search.js";
+import { copyPostSelection } from "./postcopy.js";
 
 // On a Mac, keys.json's "terminal" section takes these; elsewhere its "terminal" and "global" sections take the Ctrl and Alt ones.
 // Cmd or Ctrl+Backspace and Cmd+Alt+Arrow only match the pane's loose checks, not a key Excalidraw has, so they stay with Herdr.
@@ -35,6 +36,8 @@ export function bindPaneKeys(cx, mac) {
  */
 export function boundKey(pane, binding, cx) {
   const e = keyEvent(binding.keystroke);
+  // Before the typing check: a card is open exactly while its posts can be selected.
+  if (copyPostSelection(pane, e, pane.mac, cx)) return;
   const typing = pane.editor || pane.card;
   // Find waits while a label or a reply is typed, rather than reaching the terminal search, which fails here.
   if (isFindKey(e) && typing) return;
