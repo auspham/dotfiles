@@ -2,6 +2,7 @@
 
 import { makeAnchor, toUnified } from "./comment_anchor.js";
 import { blockClick } from "./comment_layout.js";
+import { actionAt, PX } from "./comment_card.js";
 import { lastOf, isDraft } from "./comment_threads.js";
 import { inlineMode, writeMode } from "./comment_bar.js";
 
@@ -25,15 +26,14 @@ export function openComposer(host, cx) {
 /** @param {any} host @param {any} cx */
 export function closeComposer(host, cx) { host.composer = null; setInput(host, ""); host.handle.focus(); cx.notify(); }
 
-/** A click on an inline block: the Comment row opens the bar, a card's header or collapsed marker folds or unfolds the thread and leaves the bar as it is, its Resolve row resolves it as the bar's Resolve does, its reply box starts writing in the card (rewriting a queued comment), its Queue and Delete rows act on what the card writes, and the posts open the thread. A click while the card already writes keeps what is typed. True when the key was a block's. @param {any} host @param {string} key @param {any} cx @param {boolean} [secondary] a right-click, which opens the thread rather than resolving it */
+/** A click on an inline block: the Comment row opens the bar, a card's header or collapsed marker folds or unfolds the thread and leaves the bar as it is, its Resolve row resolves it as the bar's Resolve does, its reply box starts writing in the card (rewriting a queued comment), its editor's action row queues, deletes or resolves, and the posts open the thread. A click while the card already writes keeps what is typed. True when the key was a block's. @param {any} host @param {string} key @param {any} cx @param {boolean} [secondary] a right-click, which opens the thread rather than resolving it */
 export function clickBlock(host, key, cx, secondary = false) {
   const hit = blockClick(key);
   if (!hit) return false;
   if (hit.op === "add") { openComposer(host, cx); return true; }
   if (hit.op === "fold") { host.comments.toggle(hit.id); cx.notify(); return true; }
   if (hit.op === "resolve" && !secondary) { act(host, "resolve", hit.id, cx); return true; }
-  if (hit.op === "queue") { submitComposer(host, cx); return true; }
-  if (hit.op === "remove") { act(host, "delete", hit.id, cx); return true; }
+  if (hit.op === "actions") { if (!secondary) clickActions(host, hit.id, cx); return true; }
   const thread = host.comments.find(hit.id) ?? null, folded = host.comments.collapsed.has(hit.id);
   if (host.composer?.mode === "thread" && host.composer.id === hit.id && inlineMode(host.composer, thread, folded)) return true;
   if (hit.op === "write" && !secondary && thread && isDraft(thread)) { editQueued(host, thread, cx); return true; }
@@ -42,6 +42,17 @@ export function clickBlock(host, key, cx, secondary = false) {
   if (writeMode(host.composer, thread)) host.commentInput.focus();
   cx.notify();
   return true;
+}
+
+/** A press on the editor's action row: the list reports only the row, so the button is the one under the x the diff's wrapper stored on the press. A press between buttons, or with no x, does nothing. @param {any} host @param {string} id @param {any} cx */
+function clickActions(host, id, cx) {
+  const cache = host.commentCache, x = host.pressX;
+  const row = cache?.items.find((it) => "block" in it && it.block.thread?.id === id && it.block.part === "actions")?.block;
+  host.pressX = null;
+  const op = row && typeof x === "number" ? actionAt(x - PX.left, cache.cardW, Boolean(row.card?.resolvable)) : null;
+  if (op === "queue") submitComposer(host, cx);
+  else if (op === "remove") act(host, "delete", id, cx);
+  else if (op === "resolve") act(host, "resolve", id, cx);
 }
 
 /** Puts the thread's queued comment in the input to rewrite it. @param {any} host @param {any} thread @param {any} cx */

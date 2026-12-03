@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { clickBlock } from "../comment_actions.js";
 import { threadBlocks } from "../comment_layout.js";
-import { threadCard } from "../comment_card.js";
+import { threadCard, actionRects, PX } from "../comment_card.js";
 import { newThread, patchLast } from "../comment_threads.js";
 
 const anchor = { lines: [{ side: "new", n: 3, text: "let x = 2" }], before: [], after: [] };
@@ -59,5 +59,32 @@ assert.deepEqual([host.composer, host.commentInput.value], [typing, "half a comm
 ({ host, calls } = fakeHost({ mode: "thread", id: answered.id }));
 clickBlock(host, keys.resolve, cx);
 assert.equal(host.composer, null, "resolving the thread the bar is on closes the bar, as the bar's Resolve does");
+
+const editing = { ...queued };
+const editCard = threadCard(answered, 600, { collapsed: false, outdated: false, expanded: false, names: {}, write: { mode: "reply", rows: 2 } });
+const actionKey = `unified${threadBlocks(answered, editCard, 3).find((b) => b.part === "actions").key}`;
+const rowHost = (pressX) => {
+  const made = fakeHost({ mode: "thread", id: answered.id });
+  made.host.pressX = pressX;
+  made.host.commentCache = { cardW: 600, items: threadBlocks(answered, editCard, 3).map((block) => ({ block })) };
+  made.host.commentInput.value = "my reply";
+  return made;
+};
+const [del, res, que] = actionRects(600, true), at = (r) => PX.left + r.x + 2;
+({ host, calls } = rowHost(at(del)));
+clickBlock(host, actionKey, cx);
+assert.deepEqual(calls.slice(0, 1), [`delete ${answered.id}`], "a press on the Delete button deletes the thread");
+({ host, calls } = rowHost(at(res)));
+clickBlock(host, actionKey, cx);
+assert.deepEqual(calls.slice(0, 1), [`resolve ${answered.id}`], "a press on the Resolve button resolves the thread");
+({ host, calls } = rowHost(at(que)));
+host.commentInput.value = () => "my reply";
+clickBlock(host, actionKey, cx);
+assert.deepEqual(calls.slice(0, 1), [`reply ${answered.id}`], "a press on the primary button queues the reply");
+for (const x of [undefined, null, PX.left + del.x + del.w + 1, 0]) {
+  ({ host, calls } = rowHost(x));
+  clickBlock(host, actionKey, cx);
+  assert.deepEqual([calls, host.commentInput.value], [[], "my reply"], `a press at ${x} that is on no button does nothing`);
+}
 
 console.log("my-changes comment actions: all checks passed");

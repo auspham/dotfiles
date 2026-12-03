@@ -14,7 +14,7 @@ import { barThread } from "./comment_actions.js";
 
 export const LINE_H = 20;
 // A card lines up with the code text, which starts after the 30px line numbers and their 10px gap; RIGHT keeps it clear of the scrollbar.
-const LEFT = 40, RIGHT = 14, ADD_H = 34;
+const LEFT = PX.left, RIGHT = 14, ADD_H = 34;
 
 /** The selection's last row on screen, where the Comment row goes. @param {any} host */
 const selEnd = (host) => (host.sel ? Math.max(host.sel.from, host.sel.to) : -1);

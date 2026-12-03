@@ -2,7 +2,7 @@
 
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex, Textarea } from "gpui-base";
-import { PX, postHeight, editorHeight, ago } from "./comment_card.js";
+import { PX, BTN, postHeight, editorHeight, ago } from "./comment_card.js";
 import { queueLabel } from "./comment_bar.js";
 import { COMMENT_FONT, BODY_PX } from "./comment_font.js";
 import { rowsView } from "./comment_md_view.js";
@@ -51,14 +51,26 @@ const editView = (t, { editor, input }) => v_flex().h(editorHeight(editor.rows))
   .child(div().flex_1().min_h(0).px(10).py(6).rounded(6).border_1().border_color(t.accent).bg(t.background).overflow_hidden()
     .child(Textarea.new(input).w_full().font_family(COMMENT_FONT).text_size(BODY_PX).text_color(t.foreground)));
 
-/** A button row under the reply box; its click is the list's, by the row's key. @param {object} t @param {string} label */
+/** The Resolve row of a card with no editor open; its click is the list's, by the row's key. @param {object} t @param {string} label */
 const actionView = (t, label) => h_flex().h(PX.act).flex_none().px(PX.padX).items_start()
   .child(div().h(24).px(10).flex().items_center().rounded(6).border_1().border_color(t.border).text_size(12).text_color(t.foreground).child(label));
+
+/** One button of the editor's action row, as wide as comment_card.js's actionRects counts it. @param {object} t @param {{ label: string, w: number, look: "primary" | "plain" | "danger" }} b */
+const button = (t, { label, w, look }) => div().w(w).h(BTN.h).flex().flex_none().items_center().justify_center().rounded(6).text_size(12).font_medium()
+  .when(look === "primary", (e) => e.bg(t.accent).text_color(t.background))
+  .when(look === "plain", (e) => e.border_1().border_color(t.border).text_color(t.foreground))
+  .when(look === "danger", (e) => e.text_color(t.blocked)).child(label);
+
+/** The open editor's one row: Delete on the left, Resolve (when the thread can be) and the primary button on the right. Its click is the list's, so comment_actions.js tells the buttons apart by x. @param {object} t @param {Card} c */
+const editActions = (t, c) => h_flex().h(PX.act).flex_none().px(PX.padX).gap(BTN.gap).items_center()
+  .child(button(t, { label: "Delete", w: BTN.remove, look: "danger" })).child(div().flex_1())
+  .when(c.resolvable, (e) => e.child(button(t, { label: "Resolve", w: BTN.resolve, look: "plain" })))
+  .child(button(t, { label: queueLabel(c.editor?.mode ?? null) ?? "", w: BTN.queue, look: "primary" }));
 
 /** @param {object} t @param {"down" | "right"} dir */
 const chevron = (t, dir) => svg(`mods/workspace-chrome/chevron-${dir}.svg`).size(11).flex_none().text_color(t.muted);
 
-/** One piece of a thread card, filling the box it is given: the header, the posts, the reply box, the Resolve row, or the one-line marker. @param {Card | { marker: string }} c @param {object} t theme @param {{ now: number, open: boolean, part: "head" | "body" | "foot" | "queue" | "remove" | "resolve" | "marker", last: boolean, folded: boolean, input: any }} env open: the bar is on this thread; input: the textarea the open reply box shows; last: the piece closes the card's bottom edge; folded: the marker unfolds the thread on click, so it shows the chevron */
+/** One piece of a thread card, filling the box it is given: the header, the posts, the reply box, the Resolve row, or the one-line marker. @param {Card | { marker: string }} c @param {object} t theme @param {{ now: number, open: boolean, part: "head" | "body" | "foot" | "actions" | "resolve" | "marker", last: boolean, folded: boolean, input: any }} env open: the bar is on this thread; input: the textarea the open reply box shows; last: the piece closes the card's bottom edge; folded: the marker unfolds the thread on click, so it shows the chevron */
 export function cardView(c, t, { now, open, part, last, folded, input }) {
   const box = v_flex().size_full().border_color(open ? t.accent : t.border).bg(t.raised).overflow_hidden().font_family(SANS).text_size(13).text_color(t.foreground);
   if ("marker" in c) return box.rounded(6).border_1().child(h_flex().h(PX.marker).px(PX.padX).gap(8).items_center().text_size(12).text_color(t.muted)
@@ -69,7 +81,7 @@ export function cardView(c, t, { now, open, part, last, folded, input }) {
   const side = box.border_x_1().when(last, (e) => e.rounded_b(6).border_b_1());
   if (part === "body") return side.children(c.posts.map((post, i) => postView(t, { post, first: i === 0, now })));
   if (part === "foot") return side.child(c.editor ? editView(t, { editor: c.editor, input }) : footView(t, c.foot));
-  return side.child(actionView(t, part === "resolve" ? "Resolve" : part === "remove" ? "Delete" : queueLabel(c.editor?.mode ?? null) ?? ""));
+  return side.child(part === "actions" ? editActions(t, c) : actionView(t, "Resolve"));
 }
 
 /** The Comment row under a selection, as a small accent card. @param {object} t */

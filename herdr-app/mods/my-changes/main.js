@@ -173,7 +173,7 @@ export default class Changes extends View {
     this.sel = null; this.chat = { session: null, messages: [] }; this.hasQuestion = false; this.threadScroll = ScrollHandle.new(); this.scrollThreads = false; this.threadH = clamp(Number(this.read("threadH")) || 240, 90, 900); this.areaH = 700; this.vdrag = null;
     this.listH = Number(this.read("listH")) || 0; this.listSeen = 200; this.panelH = 800; this.ldrag = null; // listH 0: as tall as its rows
     // The review pane's comment list: its rows, whether it is wanted, and the thread a click on a row scrolls the diff to once it is drawn.
-    this.diffScroll = VirtualListScrollHandle.new(); this.list = []; this.listOn = this.read("commentList") !== "0"; this.jump = null;
+    this.diffScroll = VirtualListScrollHandle.new(); this.diffX = ScrollHandle.new(); this.list = []; this.listOn = this.read("commentList") !== "0"; this.jump = null;
     // The review pane copy draws what the side panel publishes, taken in by a timer since render must not change state; it reads no git state of its own.
     this.comments = new CommentStore(isReviewPane()); this.sendDrafts = sender(this, this.comments); this.composer = null;
     this.commentInput = TextareaState.new({ placeholder: "Leave a comment. Ctrl+Enter queues it" });
@@ -1127,9 +1127,9 @@ export default class Changes extends View {
       : splitting ? this.splitRow(this.split[it.row], t, this.isSel(it.row), lay.marked.has(it.row)) : this.diffRow(this.rows[it.row], t, this.isSel(it.row), lay.marked.has(it.row)));
     // The comment bar sits under the diff, not over it, so it never covers the last rows.
     return v_flex().flex_1().min_h(0).child(div().flex_1().min_h(0).relative().font_family(settings().font_family ?? "JetBrains Mono").text_size(11)
-      .on_mouse_down("left", (ev) => { this.shift = Boolean(ev.modifiers?.shift); })
+      .on_mouse_down("left", (ev) => { this.shift = Boolean(ev.modifiers?.shift); this.pressX = drawnPx(ev.local_position.x, settings().zoom) + this.diffX.offset().x; })
       .on_size_change((size, cx) => { if (Math.abs(size.width - this.diffW) > 1) { this.diffW = size.width; cx.notify(); } })
-      .child(div().id("changes-diff-x").size_full().overflow_x_scrollbar()
+      .child(div().id("changes-diff-x").size_full().overflow_x_scrollbar().track_scroll(this.diffX)
         .child(div().w_full().min_w(splitting ? 0 : this.diffWidth).h_full().child(v_virtual_list("changes-diff", lay.items.length, lay.heights, (i) => ("block" in lay.items[i] ? `${this.mode}${lay.items[i].block.key}` : `${this.mode}${lay.items[i].row}`),
           (range) => lay.items.slice(range.start, range.end).map(draw)).size_full().track_scroll(this.diffScroll)
             .on_item_click((key, cx) => { const extend = this.shift; this.shift = false; if (!clickBlock(this, key, cx)) this.pickRow(key, extend, cx); })
