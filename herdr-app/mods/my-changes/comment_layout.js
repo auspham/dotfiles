@@ -1,7 +1,7 @@
 // Where threads sit among the diff rows, and every list item's height. The virtual list places rows by heights the script states. Pure: no herdr imports, so node can test it.
 
 import { locate } from "./comment_anchor.js";
-import { cardHeight, postHeight, editorHeight, HEAD_H, PX } from "./comment_card.js";
+import { cardHeight, postHeight, editorHeight, HEAD_H, PX, BTN } from "./comment_card.js";
 
 /** @typedef {import("./comment_threads.js").Thread} Thread */
 /** @typedef {import("./comment_card.js").Card | { marker: string }} CardModel */
@@ -44,7 +44,7 @@ export function threadBlocks(thread, card, after) {
   const bottom = PX.border / 2 + PX.margin;
   /** @type {{ part: Block["part"], end: "h" | "t" | "f" | "a" | "r", h: number }[]} */
   const parts = [{ part: "head", end: "h", h: HEAD_H }, { part: "body", end: "t", h: card.posts.reduce((h, p) => h + postHeight(p), 0) }, { part: "foot", end: "f", h: card.editor ? editorHeight(card.editor.rows) : PX.foot }];
-  if (card.editor) parts.push({ part: "actions", end: "a", h: PX.act });
+  if (card.editor) parts.push({ part: "actions", end: "a", h: BTN.row });
   else if (card.resolvable) parts.push({ part: "resolve", end: "r", h: PX.act });
   return parts.map(({ part, end, h }, i) => {
     const last = i === parts.length - 1;

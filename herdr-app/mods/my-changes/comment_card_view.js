@@ -47,7 +47,7 @@ const footView = (t, text) => h_flex().h(PX.foot).flex_none().px(PX.padX).items_
   .child(div().flex_1().min_w(0).h(30).px(10).flex().items_center().rounded(6).border_1().border_color(t.border).bg(t.background).text_color(t.muted).truncate().child(text));
 
 /** The reply box once it is open: the shared textarea in a box that is as tall as the rows the layout counted. @param {object} t @param {{ editor: import("./comment_card.js").Editor, input: any }} spec */
-const editView = (t, { editor, input }) => v_flex().h(editorHeight(editor.rows)).flex_none().px(PX.padX).py(PX.pad).border_t_1().border_color(t.border)
+const editView = (t, { editor, input }) => v_flex().h(editorHeight(editor.rows)).flex_none().px(PX.padX).pt(PX.pad).border_t_1().border_color(t.border)
   .child(div().flex_1().min_h(0).px(10).py(6).rounded(6).border_1().border_color(t.accent).bg(t.background).overflow_hidden()
     .child(Textarea.new(input).w_full().font_family(COMMENT_FONT).text_size(BODY_PX).text_color(t.foreground)));
 
@@ -56,13 +56,14 @@ const actionView = (t, label) => h_flex().h(PX.act).flex_none().px(PX.padX).item
   .child(div().h(24).px(10).flex().items_center().rounded(6).border_1().border_color(t.border).text_size(12).text_color(t.foreground).child(label));
 
 /** One button of the editor's action row, as wide as comment_card.js's actionRects counts it. @param {object} t @param {{ label: string, w: number, look: "primary" | "plain" | "danger" }} b */
-const button = (t, { label, w, look }) => div().w(w).h(BTN.h).flex().flex_none().items_center().justify_center().rounded(6).text_size(12).font_medium()
+const button = (t, { label, w, look }) => div().w(w).h(BTN.h).flex().flex_none().items_center().rounded(6).text_size(12).font_medium()
+  .when(look !== "danger", (e) => e.justify_center())
   .when(look === "primary", (e) => e.bg(t.accent).text_color(t.background))
   .when(look === "plain", (e) => e.border_1().border_color(t.border).text_color(t.foreground))
   .when(look === "danger", (e) => e.text_color(t.blocked)).child(label);
 
 /** The open editor's one row: Delete on the left, Resolve (when the thread can be) and the primary button on the right. Its click is the list's, so comment_actions.js tells the buttons apart by x. @param {object} t @param {Card} c */
-const editActions = (t, c) => h_flex().h(PX.act).flex_none().px(PX.padX).gap(BTN.gap).items_center()
+const editActions = (t, c) => h_flex().h(BTN.row).flex_none().px(PX.padX).gap(BTN.gap).items_center()
   .child(button(t, { label: "Delete", w: BTN.remove, look: "danger" })).child(div().flex_1())
   .when(c.resolvable, (e) => e.child(button(t, { label: "Resolve", w: BTN.resolve, look: "plain" })))
   .child(button(t, { label: queueLabel(c.editor?.mode ?? null) ?? "", w: BTN.queue, look: "primary" }));

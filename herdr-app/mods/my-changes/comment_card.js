@@ -20,8 +20,8 @@ import { markdownRows, contentRows, firstRows, rowsHeight, MD } from "./comment_
 
 // Px of each part; the view draws these. MARGIN is above and below the card, BORDER its top plus bottom edge.
 export const PX = { margin: 6, border: 2, head: 34, pad: 10, meta: 22, gap: 4, line: 20, note: 18, foot: 50, act: 34, input: 34, marker: 34, padX: 14, indent: 26, maxW: 680, left: 40 };
-// The editor's action row: button height, widths and the gap between the right-hand buttons. The view draws these.
-export const BTN = { h: 28, remove: 64, resolve: 76, queue: 108, gap: 8 };
+// The editor's action row: button height, widths and the gap between the right-hand buttons, and the row, which has PX.pad above and below its buttons. The view draws these.
+export const BTN = { h: 28, remove: 64, resolve: 76, queue: 108, gap: 8, row: 28 + 2 * PX.pad };
 // Text past this many rows folds behind Show more until the thread is opened.
 export const FOLD_LINES = 6;
 
@@ -42,8 +42,8 @@ export function inputRows(text, cardW) {
   return Math.min(8, Math.max(2, n));
 }
 
-/** The px an inline reply box takes in the foot. @param {number} rows */
-export const editorHeight = (rows) => rows * PX.line + PX.input;
+/** The px an inline reply box takes in the foot: PX.pad above the textarea and none below, the action row's own PX.pad being the gap under it. @param {number} rows */
+export const editorHeight = (rows) => rows * PX.line + PX.input - PX.pad;
 
 /** The buttons of an open editor's one action row, left to right, with where each starts and its width in px from the card's left edge. Delete sits on the left, Resolve and the primary button on the right. @param {number} cardW @param {boolean} resolvable @returns {{ op: "remove" | "resolve" | "queue", x: number, w: number }[]} */
 export function actionRects(cardW, resolvable) {
@@ -57,7 +57,7 @@ export function actionRects(cardW, resolvable) {
 export const actionAt = (x, cardW, resolvable) => actionRects(cardW, resolvable).find((r) => x >= r.x && x < r.x + r.w)?.op ?? null;
 
 /** @param {Card} c */
-const footHeight = (c) => (c.editor ? editorHeight(c.editor.rows) + PX.act : PX.foot);
+const footHeight = (c) => (c.editor ? editorHeight(c.editor.rows) + BTN.row : PX.foot);
 
 /** @param {number} cardW */
 const textWidth = (cardW) => cardW - PX.border - 2 * PX.padX - PX.indent - 4;

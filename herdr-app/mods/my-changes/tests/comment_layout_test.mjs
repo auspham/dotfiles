@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { layoutItems, placeThreads, drawnPx, threadBlocks, blockClick, ADD_KEY } from "../comment_layout.js";
 import { wrapSpans, textPx } from "../comment_wrap.js";
-import { threadCard, cardHeight, cardWidth, postHeight, headLabel, ago, inputRows, editorHeight, actionRects, actionAt, PX, FOLD_LINES } from "../comment_card.js";
+import { threadCard, cardHeight, cardWidth, postHeight, headLabel, ago, inputRows, editorHeight, actionRects, actionAt, PX, BTN, FOLD_LINES } from "../comment_card.js";
 import { newThread, patchLast, addReply, setResolved } from "../comment_threads.js";
 import { threadChip, taskNames } from "../comment_status.js";
 import { writeMode, inlineMode, queueLabel, barTitle, queuedText, barShows } from "../comment_bar.js";
@@ -106,10 +106,10 @@ assert.equal(writeMode({ mode: "thread" }, answered), "reply", "an answered thre
 const writing = (mode, rows) => ({ ...open, write: { mode, rows } });
 assert.deepEqual([inputRows("", 600), inputRows("a\nb\nc\nd", 600), inputRows("x\n".repeat(30), 600)], [2, 4, 8], "the reply box shows at least 2 rows, one per line typed, and at most 8");
 assert.ok(inputRows("word ".repeat(80), 400) > inputRows("word ".repeat(80), 700), "a narrower card wraps typed text onto more rows");
-assert.equal(cardHeight(card(answered, writing("reply", 3))), cardHeight(card(answered)) - PX.foot + editorHeight(3), "an open reply box makes the card as tall as its rows, its one action row taking the place of the Resolve row");
+assert.equal(cardHeight(card(answered, writing("reply", 3))), cardHeight(card(answered)) - PX.foot - PX.act + editorHeight(3) + BTN.row, "an open reply box makes the card as tall as its rows, its one action row taking the place of the Resolve row");
 assert.equal(cardHeight(card(answered, writing("reply", 5))) - cardHeight(card(answered, writing("reply", 4))), PX.line, "each typed row grows the card by one line");
 const replying = threadBlocks(answered, card(answered, writing("reply", 3)), 3);
-assert.deepEqual(replying.map((b) => [b.part, clickOn(b).op, b.h]), [["head", "fold", replying[0].h], ["body", "open", replying[1].h], ["foot", "write", editorHeight(3)], ["actions", "actions", PX.act + PX.margin + PX.border / 2]], "a reply box in the card is followed by one action row with Queue reply, Delete and Resolve");
+assert.deepEqual(replying.map((b) => [b.part, clickOn(b).op, b.h]), [["head", "fold", replying[0].h], ["body", "open", replying[1].h], ["foot", "write", editorHeight(3)], ["actions", "actions", BTN.row + PX.margin + PX.border / 2]], "a reply box in the card is followed by one action row with Queue reply, Delete and Resolve");
 assert.equal(replying.reduce((h, b) => h + b.h, 0), cardHeight(card(answered, writing("reply", 3))), "an open card's pieces still add up to its full height");
 const editing = threadBlocks(t, card(t, writing("edit", 2)), 3);
 assert.deepEqual(editing.map((b) => [b.part, clickOn(b).op]), [["head", "fold"], ["body", "open"], ["foot", "write"], ["actions", "actions"]], "rewriting a queued comment in the card has one action row for Save and Delete");
