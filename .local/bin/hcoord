@@ -53,6 +53,22 @@ child_of() {
   echo "$t"
 }
 
+# The name of the session running this command, from its own session id. The claude.session label is only a
+# fallback: it goes stale when the coordinator is resumed as a new process outside its terminal.
+coordinator_name() {
+  local sid="${CLAUDE_CODE_SESSION_ID:-}" dir="${CLAUDE_SESSIONS_DIR:-$HOME/.claude/sessions}"
+  [ -n "$sid" ] || sid=$(label_of "$me" claude.session)
+  jq -r --arg s "$sid" 'select(.sessionId == $s) | .name // empty' "$dir"/*.json 2>/dev/null | head -n 1 || true
+}
+
+# $1 the coordinator's session name, $2 its messaging socket; either may be empty.
+coordinator_addresses() {
+  local text="Your coordinator is terminal $me."
+  if [ -n "$1" ]; then text="Your coordinator is $1 (terminal $me); report to it with SendMessage to $1."; fi
+  if [ -n "$2" ]; then text+=" If it is not reachable, send to uds:$2. Never send to any other recipient."; fi
+  echo "$text"
+}
+
 cmd_spawn() {
   local name="${1:-}" task="${2:-}" model="" effort="" repo="$PWD" base=""
   [[ $name =~ ^[a-z0-9][a-z0-9-]{0,30}$ ]] || die "the name must be lowercase letters, digits and hyphens"
@@ -74,12 +90,12 @@ cmd_spawn() {
   grep -qxF '.agent-worktrees/' "$exclude" 2>/dev/null || echo '.agent-worktrees/' >> "$exclude"
   git -C "$root" worktree add -q -b "agent/$name" "$worktree" "$base"
 
-  local argv message launched terminal
-  argv=$(jq -cn --arg me "$me" --arg model "$model" --arg effort "$effort" '["env", "HERDR_ROLE=child", "HERDR_COORD=\($me)", "claude"] + (if $model == "" then [] else ["--model", $model] end) + (if $effort == "" then [] else ["--effort", $effort] end)')
-  local sid cname dir="${CLAUDE_SESSIONS_DIR:-$HOME/.claude/sessions}"
-  sid=$(label_of "$me" claude.session)
-  cname=$(jq -r --arg s "$sid" 'select(.sessionId == $s) | .name // empty' "$dir"/*.json 2>/dev/null | head -n 1 || true)
-  message="$task"$'\n\n'"You work in your own git worktree on branch agent/$name, started from $base. Stay inside this folder. Commit your work on that branch when it is done (signed off, Conventional Commits). When you finish or get stuck, tell your coordinator with SendMessage. $([ -n "$cname" ] && echo "Your coordinator is $cname (terminal $me); report to it with SendMessage to $cname." || echo "Your coordinator is terminal $me.")"
+  local argv message launched terminal cname sock="${CLAUDE_CODE_MESSAGING_SOCKET:-}"
+  cname=$(coordinator_name)
+  argv=$(jq -cn --arg me "$me" --arg model "$model" --arg effort "$effort" --arg cname "$cname" --arg sock "$sock" \
+    '["env", "HERDR_ROLE=child", "HERDR_COORD=\($me)"] + (if $cname == "" then [] else ["HERDR_COORD_NAME=\($cname)"] end) + (if $sock == "" then [] else ["HERDR_COORD_SOCKET=\($sock)"] end)
+      + ["claude"] + (if $model == "" then [] else ["--model", $model] end) + (if $effort == "" then [] else ["--effort", $effort] end)')
+  message="$task"$'\n\n'"You work in your own git worktree on branch agent/$name, started from $base. Stay inside this folder. Commit your work on that branch when it is done (signed off, Conventional Commits). When you finish or get stuck, tell your coordinator with SendMessage. $(coordinator_addresses "$cname" "$sock")"
   # Without --space the tab opens in whichever space is focused, which is not necessarily the coordinator's.
   local space; space=$(label_of "$me" herdr.space)
   [ -n "$space" ] || die "cannot tell which herdr space this terminal is in"

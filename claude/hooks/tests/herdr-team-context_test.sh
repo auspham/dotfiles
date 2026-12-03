@@ -197,6 +197,20 @@ terminal t1 spA s1 "task work" /w/wt child t2; write_session s1 child-agent busy
 out=$(HERDR_ROLE=child run SessionStart s1 | context)
 grep -q 'Your coordinator is unknown (terminal t2)' <<<"$out" || fail "a child with no visible peers is still told who its coordinator is"
 
+# The name and socket hcoord passes win over a lookup that the coordinator's stale label would break.
+reset
+terminal t1 spA s1 "task work" /w/wt; terminal t2 spA s2 "coordinating" /w/app coordinator
+write_session s1 child-agent busy 100
+out=$(HERDR_ROLE=child HERDR_COORD=t2 HERDR_COORD_NAME=resumed-boss HERDR_COORD_SOCKET=/tmp/cc/1.sock run SessionStart s1 | context)
+grep -q 'Your coordinator is resumed-boss (terminal t2)' <<<"$out" || fail "a child is told the coordinator name hcoord gave it"
+grep -q 'send to resumed-boss; if it is not reachable, send to uds:/tmp/cc/1.sock' <<<"$out" || fail "a child is told its two addresses and the order to try them"
+grep -q 'Never send to any other recipient' <<<"$out" || fail "a child is told not to invent recipients"
+terminal t3 spA s3 "new" /w/app coordinator; write_session s3 new-agent idle 300
+terminal t1 spA s1 "task work" /w/wt child t3
+out=$(HERDR_ROLE=child HERDR_COORD=t2 HERDR_COORD_NAME=resumed-boss HERDR_COORD_SOCKET=/tmp/cc/1.sock run SessionStart s1 | context)
+grep -q 'Your coordinator is new-agent (terminal t3)' <<<"$out" || fail "an adopted child ignores the old coordinator's name"
+grep -q 'uds:' <<<"$out" && fail "an adopted child is not given the old coordinator's socket"
+
 # A lent child is re-told its coordinator, and who it goes back to, when the lend or return happens.
 reset
 terminal t1 spA s1 "task work" /w/wt child t2; terminal t2 spA s2 "owner" /w/app coordinator; terminal t3 spA s3 "borrower" /w/app coordinator

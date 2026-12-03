@@ -51,7 +51,7 @@ printf '{"address":"t1","labels":{"herdr.space":"spA"}}' > "$fx/t1.json"
 export COORDINATOR_HOME="$root/coord"
 ledger="$COORDINATOR_HOME/spaces/spA/ledger.jsonl"
 event() { jq -Rc --arg e "$1" --arg n "$2" 'fromjson? | select(.event == $e and .name == $n)' "${3:-$ledger}" | tail -n 1; }
-run() { (cd "$repo" && env PATH="$bin:$PATH" HC_TERMINAL_ID="${TEST_ME-t1}" "$hcoord" "$@"); }
+run() { (cd "$repo" && env PATH="$bin:$PATH" HC_TERMINAL_ID="${TEST_ME-t1}" CLAUDE_CODE_SESSION_ID="${TEST_SID-}" CLAUDE_CODE_MESSAGING_SOCKET="${TEST_SOCK-}" "$hcoord" "$@"); }
 fail() { echo "FAIL: $*" >&2; exit 1; }
 calls() { cat "$root/calls.log" 2>/dev/null || true; }
 dump() { calls >&2; }
@@ -219,6 +219,19 @@ calls | grep -qF 'Your coordinator is boss (terminal t5); report to it with Send
 : > "$root/calls.log"
 CLAUDE_SESSIONS_DIR="$root/none" TEST_ME=t5 run spawn untold "Task" >/dev/null
 calls | grep -qF 'Your coordinator is terminal t5.' || fail "without a session name it gets the terminal"
+
+# A resumed coordinator has a stale claude.session label: its own session id and socket win.
+printf '{"sessionId":"live1","name":"resumed-boss"}' > "$root/sessions/b.json"
+: > "$root/calls.log"
+CLAUDE_SESSIONS_DIR="$root/sessions" TEST_SID=live1 TEST_SOCK=/tmp/cc/1.sock TEST_ME=t5 run spawn resumed "Task" >/dev/null
+calls | grep -qF 'Your coordinator is resumed-boss (terminal t5)' || { dump; fail "the child is told the name of the session that spawned it, not the stale label"; }
+calls | grep -qF 'uds:/tmp/cc/1.sock' || { dump; fail "the child is told the coordinator's direct socket address"; }
+calls | grep -qF 'HERDR_COORD_NAME=resumed-boss' || { dump; fail "the child's environment carries the coordinator name for the role hook"; }
+calls | grep -qF 'HERDR_COORD_SOCKET=/tmp/cc/1.sock' || { dump; fail "the child's environment carries the coordinator socket for the role hook"; }
+: > "$root/calls.log"
+CLAUDE_SESSIONS_DIR="$root/sessions" TEST_SID=unknown TEST_ME=t5 run spawn nosock "Task" >/dev/null
+calls | grep -qF 'Your coordinator is terminal t5.' || fail "a session id with no record gets the terminal, not a guessed name"
+calls | grep -q 'uds:' && fail "no socket is invented when the coordinator has none"
 
 # Many coordinators share a space: each changes only its own children, and any of them may read.
 for c in c1:spM:coordinator c2:spM:coordinator c3:spN:coordinator c4:spM:; do
