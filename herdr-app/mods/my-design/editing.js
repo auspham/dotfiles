@@ -160,7 +160,9 @@ export function selectedAfter(editor, changes, text) {
  */
 export function editorBox(elements, editor, changes) {
   const container = changes.find((el) => el.id === editor.containerId) ?? find(elements, editor.containerId);
-  const typed = changes.find((el) => el.type === "text" && !el.isDeleted) ?? editedNow(elements, editor);
+  const cleared = changes.some((el) => el.type === "text" && el.isDeleted);
+  // A text cleared to nothing is deleted in the changes; it must draw empty, not as it was saved.
+  const typed = changes.find((el) => el.type === "text" && !el.isDeleted) ?? (cleared ? null : editedNow(elements, editor));
   const empty = newText(editor.at, "", editor.style, container?.id ?? null);
   const text = typed ?? (container ? fitLabel({ ...empty, originalText: "" }, container).label : empty);
   return { text, x: text.x, y: text.y, width: text.width + lineWidth(" ", text.fontSize), height: text.height + text.fontSize * (text.lineHeight ?? LINE_HEIGHT) };

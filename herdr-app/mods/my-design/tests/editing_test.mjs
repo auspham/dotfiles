@@ -114,5 +114,10 @@ const opens = (editor) => [editor.id, editor.containerId];
   assert.deepEqual([free.text.id, free.x, free.width], ["note", 0, 66], "a free text's textarea starts at the text");
   const empty = editorBox(els, label, []);
   assert.deepEqual([empty.text.text, empty.x, empty.y], ["", 350, 17.5], "a new label's textarea starts empty in the middle of its box");
+  const asked = { id: null, containerId: "a", at: { x: 50, y: 30 }, style };
+  const emptied = editorBox(els, asked, editChanges(els, asked, ""));
+  assert.equal(emptied.text.text, "", "a label cleared to nothing draws as empty, not as it was saved");
+  const cleared = editorBox(els, note, editChanges(els, note, ""));
+  assert.deepEqual([cleared.text.text, cleared.x, cleared.y], ["", 0, 200], "a text cleared to nothing draws as empty where it began");
 }
 console.log("editing ok");
