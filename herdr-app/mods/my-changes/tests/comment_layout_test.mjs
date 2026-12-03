@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { layoutItems, placeThreads, drawnPx, threadBlocks, blockClick, ADD_KEY } from "../comment_layout.js";
 import { wrapSpans, textPx } from "../comment_wrap.js";
-import { threadCard, cardHeight, cardWidth, postHeight, headLabel, ago, inputRows, editorHeight, actionRects, actionAt, PX, BTN, FOLD_LINES } from "../comment_card.js";
+import { threadCard, cardHeight, cardWidth, postHeight, textHeight, headLabel, ago, inputRows, editorHeight, actionRects, actionAt, PX, BTN, FOLD_LINES } from "../comment_card.js";
 import { newThread, patchLast, addReply, setResolved } from "../comment_threads.js";
 import { threadChip, taskNames } from "../comment_status.js";
 import { writeMode, inlineMode, queueLabel, barTitle, queuedText, barShows } from "../comment_bar.js";
@@ -9,7 +9,7 @@ import { splitSources } from "../comment_anchor.js";
 
 const text = (rows) => prose(rows.filter((r) => r.kind === "text").map((r) => r.spans));
 const wrapPx = (s, w) => wrapSpans([{ s }], w);
-const prose = (lines) => lines.map((l) => l.map((sp) => sp.s).join(""));
+const prose = (lines) => lines.map((l) => l.map((sp) => sp.s).join("").trimEnd());
 assert.deepEqual(prose(wrapPx("one two three four", 90)), ["one two", "three four"], "wraps at word breaks by estimated width");
 assert.ok(wrapPx("x".repeat(200), 100).length > 1, "breaks a word wider than the line");
 assert.deepEqual(wrapPx("", 200), [[]], "an empty line stays one empty line");
@@ -135,3 +135,9 @@ assert.deepEqual([queuedText(1), queuedText(2)], ["1 comment queued", "2 comment
 assert.equal(drawnPx(828, 0.8), 1035, "a pane measured at zoom 0.8 splits its full drawn width");
 assert.equal(drawnPx(700, 1), 700, "at zoom 1 a measured size is already in drawn units");
 assert.deepEqual([undefined, 0, -1, NaN, "0.8", null].map((z) => drawnPx(640, z)), [640, 640, 640, 640, 640, 640], "a missing or unusable zoom leaves the measured size as it is");
+
+const ids = card(answered).posts.map((p) => p.id);
+assert.deepEqual([ids.length, new Set(ids).size, card(answered).posts.map((p) => p.text)], [2, 2, ["Why is this two?", "Because."]], "each post keeps its markdown and an id of its own for the selectable text");
+assert.deepEqual(card(answered).posts.map((p) => p.id), ids, "a post keeps its id when the card is laid out again");
+
+assert.equal(textHeight(p1), 58, "a post's text box is as tall as its counted rows");

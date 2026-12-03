@@ -8,7 +8,7 @@ import { newThread, patchLast } from "../comment_threads.js";
 const plain = (lines) => lines.map((l) => l.map((sp) => sp.s).join(""));
 assert.deepEqual(plain(wrapSpans(parseInline("say **hi**, then go"), 1000)), ["say hi, then go"], "punctuation after a styled word stays attached without a space");
 assert.deepEqual(wrapSpans(parseInline("`a b` c"), 1000)[0], [{ s: "a b", code: true }, { s: " c" }], "a code span keeps its inner space and leaves the gap after it untinted");
-assert.ok(wrapSpans([{ s: "word ".repeat(20) }], 200, SIZES.h1.px).length > wrapSpans([{ s: "word ".repeat(20) }], 200).length, "a larger heading wraps onto more lines than body text");
+assert.ok(wrapSpans([{ s: "word ".repeat(20) }], 210, SIZES.h1.px).length > wrapSpans([{ s: "word ".repeat(20) }], 210).length, "a larger heading wraps onto more lines than body text");
 
 const sample = "# Plan\nSome **bold** text.\n\n- one\n  - nested\n2. two\n\n> quoted\n\n```\nconst x = 1;\nrun();\n```";
 const rows = markdownRows(sample, 400);
@@ -38,7 +38,7 @@ const anchor = { lines: [{ side: "new", n: 3, text: "let x = 2" }], before: [], 
 const t = newThread({ id: "cabc123", path: "a.js", anchor, q: "Why?", now: 1 });
 const done = patchLast([t], t.id, { status: "done", a: sample, to: { address: "t7", name: "fixer" } })[0];
 const card = threadCard(done, 600, { collapsed: false, outdated: false, expanded: true, names: {} });
-assert.equal(card.posts[1].rows.length, markdownRows(sample, 600 - PX.border - 2 * PX.padX - PX.indent - 4).length, "an answer's post draws its markdown rows");
+assert.equal(card.posts[1].rows.length, markdownRows(sample, 600 - PX.border - 2 * PX.padX - PX.indent).length, "an answer's post draws its markdown rows");
 assert.equal(cardHeight(card), 2 * PX.margin + PX.border + PX.head + card.posts.reduce((h, p) => h + postHeight(p), 0) + PX.foot + PX.act, "a card's height counts the rendered markdown and its Resolve row, so it never overlaps the next row");
 assert.ok(postHeight(card.posts[1]) === 2 * PX.pad + PX.meta + PX.gap + rowsHeight(card.posts[1].rows), "a post's height is its rows' height plus its name row and padding");
 

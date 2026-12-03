@@ -1,11 +1,11 @@
 // Draws a thread card from its model, at the heights comment_card.js counts. Drawn inside the virtual list's renderer, so nothing here has handlers: an open card is a list item per part: its header (which folds the thread), its posts and reply box (which open it in the bar) and its Resolve row; a marker is one.
 
 import { div, svg } from "gpui-kit";
-import { v_flex, h_flex, Textarea } from "gpui-base";
-import { PX, BTN, postHeight, editorHeight, ago } from "./comment_card.js";
+import { v_flex, h_flex, Textarea, TextView } from "gpui-base";
+import { PX, BTN, postHeight, textHeight, editorHeight, ago } from "./comment_card.js";
+import { SIZES } from "./comment_rows.js";
 import { queueLabel } from "./comment_bar.js";
 import { COMMENT_FONT, BODY_PX } from "./comment_font.js";
-import { rowsView } from "./comment_md_view.js";
 
 /** @typedef {import("./comment_card.js").Card} Card */
 /** @typedef {import("./comment_card.js").Post} Post */
@@ -31,13 +31,17 @@ const metaRow = (t, p, now) => h_flex().h(PX.meta).flex_none().gap(8).items_cent
   .child(div().font_family(COMMENT_FONT).text_size(BODY_PX).font_bold().text_color(t.foreground).child(p.name))
   .when(p.at !== null, (e) => e.child(div().text_size(12).text_color(t.muted).child(ago(p.at ?? 0, now))));
 
+/** A post's text, which can be selected and copied. Its box is as tall as comment_card.js counts, so a different wrap inside never moves the next row, and its line height is the counted row's. @param {object} t @param {Post} p */
+const postText = (t, p) => div().h(textHeight(p)).flex_none().overflow_hidden().text_color(p.tone === "error" ? t.blocked : t.foreground)
+  .child(TextView.markdown(`post-${p.id}`, p.text).selectable(true).raw_html(false).w_full().font_family(COMMENT_FONT).text_size(BODY_PX).line_height(`${SIZES.body.h}px`));
+
 /** @param {object} t @param {{ post: Post, first: boolean, now: number }} spec */
 function postView(t, { post, first, now }) {
   const small = (text, color) => div().h(PX.line).pl(PX.indent).flex().items_center().text_size(12).text_color(color).child(text);
   return v_flex().relative().h(postHeight(post)).flex_none().px(PX.padX).py(PX.pad).when(!first, (e) => e.border_t_1().border_color(t.border))
     .when(post.queued, (e) => e.bg(t.ansi3 + "0d").child(div().absolute().left(0).top(0).bottom(0).w(3).bg(t.ansi3)))
     .child(metaRow(t, post, now)).child(div().h(PX.gap).flex_none())
-    .child(v_flex().pl(PX.indent).flex_none().text_color(post.tone === "error" ? t.blocked : t.foreground).font_family(COMMENT_FONT).text_size(BODY_PX).children(rowsView(t, post.rows)))
+    .child(div().pl(PX.indent).flex_none().child(postText(t, post)))
     .when(post.more > 0, (e) => e.child(small(`Show more (${post.more} more lines)`, t.accent)))
     .when(post.queued, (e) => e.child(small("Queued, goes out with Send all", t.ansi3).h(PX.note).text_size(11.5)));
 }

@@ -10,7 +10,7 @@ import { markdownRows, contentRows, firstRows, rowsHeight, MD } from "./comment_
 /** @typedef {import("./comment_threads.js").Thread} Thread */
 /** @typedef {import("./comment_rows.js").Row} Row */
 /** rows: the markdown laid out; queued: waits for Send all; more: rows of text hidden behind Show more. */
-/** @typedef {{ who: "you" | "agent", name: string, at: number | null, rows: Row[], tone: "body" | "error", queued: boolean, more: number }} Post */
+/** @typedef {{ who: "you" | "agent", name: string, at: number | null, rows: Row[], tone: "body" | "error", queued: boolean, more: number, id: string, text: string }} Post */
 /** editor: the reply box is an open textarea of this many rows, writing in this mode. */
 /** @typedef {{ mode: import("./comment_bar.js").WriteMode, rows: number }} Editor */
 /** resolvable: the card has a Resolve button, in its own row or in the editor's action row. */
@@ -60,20 +60,21 @@ export const actionAt = (x, cardW, resolvable) => actionRects(cardW, resolvable)
 const footHeight = (c) => (c.editor ? editorHeight(c.editor.rows) + BTN.row : PX.foot);
 
 /** @param {number} cardW */
-const textWidth = (cardW) => cardW - PX.border - 2 * PX.padX - PX.indent - 4;
+const textWidth = (cardW) => cardW - PX.border - 2 * PX.padX - PX.indent;
 
-/** @param {Omit<Post, "rows" | "more"> & { text: string }} spec @param {number} width @param {boolean} expanded */
-function post({ text, ...rest }, width, expanded) {
-  const all = markdownRows(text, width), n = contentRows(all), fold = !expanded && n > FOLD_LINES + 1;
-  return { ...rest, rows: fold ? firstRows(all, FOLD_LINES) : all, more: fold ? n - FOLD_LINES : 0 };
+/** @param {Omit<Post, "rows" | "more">} spec @param {number} width @param {boolean} expanded */
+function post(spec, width, expanded) {
+  const all = markdownRows(spec.text, width), n = contentRows(all), fold = !expanded && n > FOLD_LINES + 1;
+  return { ...spec, rows: fold ? firstRows(all, FOLD_LINES) : all, more: fold ? n - FOLD_LINES : 0 };
 }
 
-/** The posts one exchange draws: the user's comment and, once there is one, the agent's answer or the failure. @param {import("./comment_threads.js").Exchange} e @param {number} width @param {CardState} s @returns {Post[]} */
-function exchangePosts(e, width, s) {
-  const queued = e.status === "draft", you = post({ who: "you", name: "You", at: e.at, text: e.q, tone: "body", queued }, width, s.expanded);
-  if (e.status === "done") return [you, post({ who: "agent", name: agentName(e.to, s.names), at: null, text: e.a, tone: "body", queued: false }, width, s.expanded)];
-  if (e.status === "error") return [you, post({ who: "agent", name: agentName(e.to, s.names), at: null, text: e.a, tone: "error", queued: false }, width, true)];
-  if (queued && e.a) return [{ ...you, rows: [...you.rows, { kind: "gap", h: MD.blockGap }, ...markdownRows(`Not sent: ${e.a} Send all tries again.`, width)], tone: "error" }];
+/** The posts one exchange draws: the user's comment and, once there is one, the agent's answer or the failure. @param {import("./comment_threads.js").Exchange} e @param {number} width @param {CardState} s @param {string} id the exchange's, which each post's id starts with @returns {Post[]} */
+function exchangePosts(e, width, s, id) {
+  const queued = e.status === "draft", you = post({ id: `${id}-you`, who: "you", name: "You", at: e.at, text: e.q, tone: "body", queued }, width, s.expanded);
+  if (e.status === "done") return [you, post({ id: `${id}-agent`, who: "agent", name: agentName(e.to, s.names), at: null, text: e.a, tone: "body", queued: false }, width, s.expanded)];
+  if (e.status === "error") return [you, post({ id: `${id}-agent`, who: "agent", name: agentName(e.to, s.names), at: null, text: e.a, tone: "error", queued: false }, width, true)];
+  const note = `Not sent: ${e.a} Send all tries again.`;
+  if (queued && e.a) return [{ ...you, text: `${e.q}\n\n${note}`, rows: [...you.rows, { kind: "gap", h: MD.blockGap }, ...markdownRows(note, width)], tone: "error" }];
   return [you];
 }
 
@@ -84,7 +85,7 @@ const footOf = (t) => (isDraft(t) ? "Edit or delete the queued comment…" : wai
 export function threadCard(t, cardW, s) {
   if (t.resolved || s.collapsed) return { marker: markerText(t) };
   const head = s.outdated ? `${headLabel(t.anchor)}, no longer in this diff` : headLabel(t.anchor);
-  const posts = t.exchanges.flatMap((e) => exchangePosts(e, textWidth(cardW), s));
+  const posts = t.exchanges.flatMap((e) => exchangePosts(e, textWidth(cardW), s, `${t.id}-${e.at}`));
   const chip = threadChip(t, s.names);
   return { head, chip, posts, foot: footOf(t), resolvable: chip.tone !== "queued" && chip.tone !== "waiting", editor: s.write ?? null };
 }
@@ -102,8 +103,11 @@ function markerText(t) {
   return `${headLabel(t.anchor)} · ${answers} repl${answers === 1 ? "y" : "ies"} · ${first}`;
 }
 
+/** The px a post's text box takes: its counted rows, which wrap as the selectable text view wraps in the same width. @param {Post} p */
+export const textHeight = (p) => rowsHeight(p.rows);
+
 /** @param {Post} p */
-export const postHeight = (p) => 2 * PX.pad + PX.meta + PX.gap + rowsHeight(p.rows) + (p.queued ? PX.note : 0) + (p.more ? PX.line : 0);
+export const postHeight = (p) => 2 * PX.pad + PX.meta + PX.gap + textHeight(p) + (p.queued ? PX.note : 0) + (p.more ? PX.line : 0);
 
 /** A card's full height in the list, margins included. @param {Card | { marker: string }} c */
 export function cardHeight(c) {

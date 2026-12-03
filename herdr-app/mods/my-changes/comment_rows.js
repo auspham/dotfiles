@@ -1,4 +1,4 @@
-// Lays a comment's markdown out as rows of fixed height. The virtual list places cards by the heights the script states, so every row's height is counted here and comment_md_view.js draws it at exactly that. Pure: no herdr imports, so node can test it.
+// Lays a comment's markdown out as rows of fixed height. The virtual list places cards by the heights the script states, so every row's height is counted here and the post's text box in comment_card_view.js is exactly that tall. Pure: no herdr imports, so node can test it.
 
 import { parseBlocks } from "./markdown_blocks.js";
 import { parseInline } from "./markdown_inline.js";

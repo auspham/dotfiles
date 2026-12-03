@@ -26,42 +26,25 @@ function merge(line) {
   return out;
 }
 
-/** The line's words, each a run of spans with no space, which may change style midway as in `**bold**,`. @param {Span[]} spans @returns {Span[][]} */
-function words(spans) {
-  const out = [];
-  let word = [];
-  for (const sp of spans) {
-    for (const part of sp.s.split(/( +)/)) {
-      if (part.startsWith(" ")) { if (word.length) out.push(word); word = []; } else if (part) word.push({ ...sp, s: part });
-    }
-  }
-  return word.length ? [...out, word] : out;
-}
+/** Where a line may break before the character at `i`: after a space, or after a hyphen inside a token. @param {Span[]} chars @param {number} i */
+const canBreak = (chars, i) => {
+  const prev = chars[i - 1].s, cur = chars[i].s;
+  return (prev === " " && cur !== " ") || (prev === "-" && cur !== " " && cur !== "-");
+};
 
-/** Cuts a word wider than the line into pieces that fit. @param {Span[]} word @param {number} width @param {number} size */
-function breakWord(word, width, size) {
-  const out = [];
-  let piece = [], used = 0;
-  for (const ch of word.flatMap((sp) => [...sp.s].map((c) => ({ ...sp, s: c })))) {
-    if (piece.length && used + textPx(ch.s, size) > width) { out.push(merge(piece)); piece = []; used = 0; }
-    piece.push(ch); used += textPx(ch.s, size);
-  }
-  return [...out, merge(piece)];
-}
-
-/** The space between two words: styled like them when they share a style, so `a b` in code stays one tinted box. @param {Span} left @param {Span} right */
-const space = (left, right) => (sameStyle(left, right) ? { ...left, s: " " } : { s: " " });
-
-/** @param {TextLine} line @param {number} size */
-const linePx = (line, size) => line.reduce((w, sp) => w + textPx(sp.s, size), 0);
-
-/** Word-wraps one line of spans to `width` px at font `size`; an empty line stays one empty line. The line's width is kept as words are added: measuring the whole line again for each word made a long answer slow enough to pass the app's render deadline. @param {Span[]} spans @param {number} width @param {number} [size] @returns {TextLine[]} */
+/** Wraps one line of spans to `width` px at font `size`, the way the app's text view does: a character past the edge sends the text since the last break point to the next line, so a word moves down when the space after it will not fit. With no break point on the line the text is cut at that character, which leaves a long token's tail, or a space, to start the next line. An empty line stays one empty line. @param {Span[]} spans @param {number} width @param {number} [size] @returns {TextLine[]} */
 export function wrapSpans(spans, width, size = BODY_PX) {
-  const w = Math.max(60, width), gapW = textPx(" ", size), out = [];
-  let line = [], used = 0;
-  for (const word of words(spans).flatMap((wd) => (linePx(wd, size) > w ? breakWord(wd, w, size) : [wd]))) {
-    const wordW = linePx(word, size);
-    if (!line.length) { line = [...word]; used = wordW; } else if (used + gapW + wordW > w) { out.push(merge(line)); line = [...word]; used = wordW; } else { line.push(space(line[line.length - 1], word[0]), ...word); used += gapW + wordW; }
-  }
-  return [...out, merge(line)];
+  const limit = Math.max(60, width), chars = spans.flatMap((sp) => [...sp.s].map((c) => ({ ...sp, s: c })));
+  const edge = [0];
+  for (const ch of chars) edge.push(edge[edge.length - 1] + textPx(ch.s, size));
+  const out = [];
+  let start = 0, soft = 0;
+  chars.forEach((_ch, i) => {
+    if (i > start && canBreak(chars, i)) soft = i;
+    if (i === start || edge[i + 1] - edge[start] <= limit) return;
+    const cut = soft > start ? soft : i;
+    out.push(merge(chars.slice(start, cut)));
+    start = cut;
+  });
+  return [...out, merge(chars.slice(start))];
 }
