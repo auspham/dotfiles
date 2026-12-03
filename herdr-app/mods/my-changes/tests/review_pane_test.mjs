@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { findReviewPane, splitTarget, followFocus, reviewRecord, parseRecord, reviewChange, toggleToApply, reviewKey, TOGGLE_TTL_MS } from "../review_pane.js";
+import { findReviewPane, zoomedPane, splitTarget, followFocus, reviewRecord, parseRecord, reviewChange, toggleToApply, reviewKey, TOGGLE_TTL_MS } from "../review_pane.js";
 
 const terminalPane = (pane, tab) => ({ pane, tab, terminal: `t-${pane}` });
 const modPane = (pane, tab, mod = "my-changes") => ({ pane, tab, terminal: null, mod });
@@ -8,6 +8,11 @@ const all = [terminalPane("p1", "A"), modPane("p2", "A"), terminalPane("p3", "B"
 assert.equal(findReviewPane(all, "A"), "p2", "finds the review pane in the tab");
 assert.equal(findReviewPane(all, "B"), null, "another mod's pane is not a review pane");
 assert.equal(findReviewPane(all, null), null, "no tab means no review pane");
+
+const zoomed = [{ ...terminalPane("p1", "A"), zoomed: true }, modPane("p2", "A"), { ...terminalPane("p3", "B"), zoomed: false }];
+assert.equal(zoomedPane(zoomed, "A"), "p1", "a zoomed pane in the tab is found, so it can be unzoomed to show the review pane");
+assert.equal(zoomedPane(zoomed, "B"), null, "an unzoomed tab has none");
+assert.equal(zoomedPane(zoomed, null), null, "no tab has none");
 
 assert.equal(splitTarget({ pane: "p1" }, all), "p1", "splits the focused terminal pane");
 assert.equal(splitTarget({ pane: null }, all), null, "a focused layout block gives no pane to split, so the diff stays in the panel");

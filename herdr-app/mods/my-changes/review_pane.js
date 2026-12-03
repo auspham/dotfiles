@@ -5,7 +5,7 @@ export const TOGGLE_KEY = "review.toggle";
 // A Mark reviewed request older than this is left alone: shared values outlive a restart.
 export const TOGGLE_TTL_MS = 15000;
 
-/** @typedef {{ pane: string, tab: string, mod?: string, terminal?: string | null }} PaneRow */
+/** @typedef {{ pane: string, tab: string, mod?: string, terminal?: string | null, zoomed?: boolean }} PaneRow */
 /** @typedef {{ path: string, status: string, fresh: boolean, binary: boolean, add: number, del: number, hash: string | null }} RecordFile */
 /** @typedef {{ tab: string, root: string, on: string | null, against: string, hasHead: boolean, file: RecordFile, reviewed: boolean, stale: boolean }} ReviewRecord */
 
@@ -15,6 +15,11 @@ export const reviewKey = (tab) => `review.open.${tab}`;
 /** The review pane already open in `tab`, or null. @param {PaneRow[]} panes @param {string | null | undefined} tab @returns {string | null} */
 export function findReviewPane(panes, tab) {
   return panes.find((p) => p.tab === tab && p.mod === REVIEW_MOD)?.pane ?? null;
+}
+
+/** The zoomed pane of `tab`, or null. A zoomed pane fills the tab and hides the review pane beside it. @param {PaneRow[]} panes @param {string | null | undefined} tab @returns {string | null} */
+export function zoomedPane(panes, tab) {
+  return panes.find((p) => p.tab === tab && p.zoomed)?.pane ?? null;
 }
 
 /** The terminal pane to split for a new review pane, or null when focus is not on one (a layout block or a mod pane), so the diff stays in the side panel. @param {{ pane: string | null } | null} focus @param {PaneRow[]} panes @returns {string | null} */

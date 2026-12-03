@@ -1,7 +1,7 @@
 // Links the Changes side panel to its tab's review pane through shared state: the panel opens the pane and says which file to show, the pane asks the panel to tick a file reviewed.
 
 import { panes, focused, run, shared, setShared, props } from "herdr";
-import { REVIEW_MOD, TOGGLE_KEY, reviewKey, findReviewPane, followFocus, splitTarget, reviewRecord, parseRecord, toggleToApply } from "./review_pane.js";
+import { REVIEW_MOD, TOGGLE_KEY, reviewKey, findReviewPane, zoomedPane, followFocus, splitTarget, reviewRecord, parseRecord, toggleToApply } from "./review_pane.js";
 import { threadsKey, parseShared } from "./comment_share.js";
 import { JUMP_KEY, listKey, listRow, parseList } from "./comment_list.js";
 
@@ -32,6 +32,9 @@ export const paneShown = () => Boolean(findReviewPane(panes(), focused()?.tab));
 export function openReviewPane() {
   const focus = focused(), tab = focus?.tab;
   if (!tab) return false;
+  const zoomed = zoomedPane(panes(), tab);
+  // pane.zoom on the zoomed pane unzooms; a zoom would hide the review pane.
+  if (zoomed) run("pane.zoom", { pane: zoomed });
   if (findReviewPane(panes(), tab)) return true;
   const pane = splitTarget(focus, panes());
   if (!pane) return false;
