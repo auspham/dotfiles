@@ -16,7 +16,7 @@ function fakeHost(composer = null) {
   const host = {
     root: "/repo", open: "a.js", composer, commentInput: input, hasComment: false,
     handle: { focus() { calls.push("focus view"); } },
-    comments: { find: (id) => (id === answered.id ? answered : null), act: (op, spec) => calls.push(`${op} ${spec.id}`), toggle: (id) => calls.push(`toggle ${id}`) },
+    comments: { collapsed: new Set(), find: (id) => (id === answered.id ? answered : null), act: (op, spec) => calls.push(`${op} ${spec.id}`), toggle: (id) => calls.push(`toggle ${id}`) },
     publishComments() {},
   };
   return { host, calls };
@@ -33,7 +33,18 @@ assert.deepEqual([calls.some((c) => c.startsWith("resolve")), host.composer], [f
 
 ({ host, calls } = fakeHost());
 clickBlock(host, keys.foot, cx);
-assert.deepEqual([host.composer, calls], [{ mode: "thread", id: answered.id }, ["focus input"]], "a click on the reply box opens the thread in the bar with its input focused");
+assert.deepEqual([host.composer, calls], [{ mode: "thread", id: answered.id }, ["focus input"]], "a click on the reply box opens the reply in the card with its input focused");
+
+({ host, calls } = fakeHost({ mode: "thread", id: answered.id }));
+host.commentInput.value = "half a reply";
+clickBlock(host, keys.foot, cx);
+clickBlock(host, keys.body, cx);
+assert.deepEqual([host.commentInput.value, calls], ["half a reply", []], "a click inside the card while it writes keeps what is typed");
+
+({ host, calls } = fakeHost({ mode: "thread", id: queued.id }));
+host.comments.find = () => queued;
+clickBlock(host, `unifiedcm-${queued.id}-f`, cx);
+assert.deepEqual([host.composer, host.commentInput.value], [{ mode: "thread", id: queued.id, editing: true }, "Why is this two?"], "a click on a queued comment's box opens it for rewriting in the card");
 
 ({ host, calls } = fakeHost());
 clickBlock(host, keys.head, cx);

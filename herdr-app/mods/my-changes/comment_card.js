@@ -4,18 +4,22 @@ import { waiting, isDraft } from "./comment_threads.js";
 import { threadChip, agentName } from "./comment_status.js";
 import { parseBlocks } from "./markdown_blocks.js";
 import { plainText } from "./markdown_inline.js";
+import { wrapSpans } from "./comment_wrap.js";
 import { markdownRows, contentRows, firstRows, rowsHeight, MD } from "./comment_rows.js";
 
 /** @typedef {import("./comment_threads.js").Thread} Thread */
 /** @typedef {import("./comment_rows.js").Row} Row */
 /** rows: the markdown laid out; queued: waits for Send all; more: rows of text hidden behind Show more. */
 /** @typedef {{ who: "you" | "agent", name: string, at: number | null, rows: Row[], tone: "body" | "error", queued: boolean, more: number }} Post */
+/** editor: the reply box is an open textarea of this many rows, writing in this mode. */
+/** @typedef {{ mode: import("./comment_bar.js").WriteMode, rows: number }} Editor */
 /** resolvable: the card has a Resolve row under its reply box. */
-/** @typedef {{ head: string, chip: import("./comment_status.js").Chip, posts: Post[], foot: string, resolvable: boolean }} Card */
-/** @typedef {{ collapsed: boolean, outdated: boolean, expanded: boolean, names: Record<string, string> }} CardState */
+/** @typedef {{ head: string, chip: import("./comment_status.js").Chip, posts: Post[], foot: string, resolvable: boolean, editor: Editor | null }} Card */
+/** write: the editor the open thread shows, if any. */
+/** @typedef {{ collapsed: boolean, outdated: boolean, expanded: boolean, names: Record<string, string>, write?: Editor | null }} CardState */
 
 // Px of each part; the view draws these. MARGIN is above and below the card, BORDER its top plus bottom edge.
-export const PX = { margin: 6, border: 2, head: 34, pad: 10, meta: 22, gap: 4, line: 20, note: 18, foot: 50, act: 34, marker: 34, padX: 14, indent: 26, maxW: 680 };
+export const PX = { margin: 6, border: 2, head: 34, pad: 10, meta: 22, gap: 4, line: 20, note: 18, foot: 50, act: 34, input: 34, marker: 34, padX: 14, indent: 26, maxW: 680 };
 // Text past this many rows folds behind Show more until the thread is opened.
 export const FOLD_LINES = 6;
 
@@ -28,6 +32,22 @@ export function headLabel(anchor) {
 
 /** The px a card's text may use, from the width it is drawn in. @param {number} width the list's width @param {number} left px before the card */
 export const cardWidth = (width, left) => Math.max(200, Math.min(PX.maxW, width - left));
+
+/** The rows the inline reply box shows for its text: wrapped as the textarea wraps it, between 2 and 8 like the bar's. @param {string} text @param {number} cardW */
+export function inputRows(text, cardW) {
+  const width = cardW - PX.border - 2 * PX.padX - 22;
+  const n = text.split("\n").reduce((sum, line) => sum + wrapSpans([{ s: line }], width).length, 0);
+  return Math.min(8, Math.max(2, n));
+}
+
+/** The px an inline reply box takes in the foot. @param {number} rows */
+export const editorHeight = (rows) => rows * PX.line + PX.input;
+
+/** The action rows under an open editor: queue (or save) it, or delete the thread, which the bar's Delete did before replies moved into the card. @returns {("queue" | "remove")[]} */
+export const editorActions = () => ["queue", "remove"];
+
+/** @param {Card} c */
+const footHeight = (c) => (c.editor ? editorHeight(c.editor.rows) + editorActions().length * PX.act : PX.foot);
 
 /** @param {number} cardW */
 const textWidth = (cardW) => cardW - PX.border - 2 * PX.padX - PX.indent - 4;
@@ -56,7 +76,7 @@ export function threadCard(t, cardW, s) {
   const head = s.outdated ? `${headLabel(t.anchor)}, no longer in this diff` : headLabel(t.anchor);
   const posts = t.exchanges.flatMap((e) => exchangePosts(e, textWidth(cardW), s));
   const chip = threadChip(t, s.names);
-  return { head, chip, posts, foot: footOf(t), resolvable: chip.tone !== "queued" && chip.tone !== "waiting" };
+  return { head, chip, posts, foot: footOf(t), resolvable: chip.tone !== "queued" && chip.tone !== "waiting", editor: s.write ?? null };
 }
 
 /** The first line of a thread's first comment, as plain text. @param {Thread} t */
@@ -77,7 +97,7 @@ export const postHeight = (p) => 2 * PX.pad + PX.meta + PX.gap + rowsHeight(p.ro
 
 /** A card's full height in the list, margins included. @param {Card | { marker: string }} c */
 export function cardHeight(c) {
-  const inner = "marker" in c ? PX.marker : PX.head + c.posts.reduce((h, p) => h + postHeight(p), 0) + PX.foot + (c.resolvable ? PX.act : 0);
+  const inner = "marker" in c ? PX.marker : PX.head + c.posts.reduce((h, p) => h + postHeight(p), 0) + footHeight(c) + (c.resolvable ? PX.act : 0);
   return 2 * PX.margin + PX.border + inner;
 }
 

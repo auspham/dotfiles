@@ -2,8 +2,8 @@
 
 import { makeAnchor, toUnified } from "./comment_anchor.js";
 import { blockClick } from "./comment_layout.js";
-import { lastOf } from "./comment_threads.js";
-import { writeMode } from "./comment_bar.js";
+import { lastOf, isDraft } from "./comment_threads.js";
+import { inlineMode, writeMode } from "./comment_bar.js";
 
 /** editing: the thread's queued comment is in the input, through Edit. */
 /** @typedef {{ mode: "new", anchor: import("./comment_anchor.js").Anchor } | { mode: "thread", id: string, editing?: boolean }} Composer */
@@ -25,16 +25,21 @@ export function openComposer(host, cx) {
 /** @param {any} host @param {any} cx */
 export function closeComposer(host, cx) { host.composer = null; setInput(host, ""); host.handle.focus(); cx.notify(); }
 
-/** A click on an inline block: the Comment row opens the bar, a card's header or collapsed marker folds or unfolds the thread and leaves the bar as it is, its Resolve row resolves it as the bar's Resolve does, and the rest of a thread opens it in the bar. True when the key was a block's. @param {any} host @param {string} key @param {any} cx @param {boolean} [secondary] a right-click, which opens the thread rather than resolving it */
+/** A click on an inline block: the Comment row opens the bar, a card's header or collapsed marker folds or unfolds the thread and leaves the bar as it is, its Resolve row resolves it as the bar's Resolve does, its reply box starts writing in the card (rewriting a queued comment), its Queue and Delete rows act on what the card writes, and the posts open the thread. A click while the card already writes keeps what is typed. True when the key was a block's. @param {any} host @param {string} key @param {any} cx @param {boolean} [secondary] a right-click, which opens the thread rather than resolving it */
 export function clickBlock(host, key, cx, secondary = false) {
   const hit = blockClick(key);
   if (!hit) return false;
   if (hit.op === "add") { openComposer(host, cx); return true; }
   if (hit.op === "fold") { host.comments.toggle(hit.id); cx.notify(); return true; }
   if (hit.op === "resolve" && !secondary) { act(host, "resolve", hit.id, cx); return true; }
+  if (hit.op === "queue") { submitComposer(host, cx); return true; }
+  if (hit.op === "remove") { act(host, "delete", hit.id, cx); return true; }
+  const thread = host.comments.find(hit.id) ?? null, folded = host.comments.collapsed.has(hit.id);
+  if (host.composer?.mode === "thread" && host.composer.id === hit.id && inlineMode(host.composer, thread, folded)) return true;
+  if (hit.op === "write" && !secondary && thread && isDraft(thread)) { editQueued(host, thread, cx); return true; }
   host.composer = { mode: "thread", id: hit.id };
   setInput(host, "");
-  if (writeMode(host.composer, host.comments.find(hit.id) ?? null)) host.commentInput.focus();
+  if (writeMode(host.composer, thread)) host.commentInput.focus();
   cx.notify();
   return true;
 }

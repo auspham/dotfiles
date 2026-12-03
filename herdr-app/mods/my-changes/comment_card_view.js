@@ -1,8 +1,9 @@
 // Draws a thread card from its model, at the heights comment_card.js counts. Drawn inside the virtual list's renderer, so nothing here has handlers: an open card is a list item per part: its header (which folds the thread), its posts and reply box (which open it in the bar) and its Resolve row; a marker is one.
 
 import { div, svg } from "gpui-kit";
-import { v_flex, h_flex } from "gpui-base";
-import { PX, postHeight, ago } from "./comment_card.js";
+import { v_flex, h_flex, Textarea } from "gpui-base";
+import { PX, postHeight, editorHeight, ago } from "./comment_card.js";
+import { queueLabel } from "./comment_bar.js";
 import { COMMENT_FONT, BODY_PX } from "./comment_font.js";
 import { rowsView } from "./comment_md_view.js";
 
@@ -41,19 +42,24 @@ function postView(t, { post, first, now }) {
     .when(post.queued, (e) => e.child(small("Queued, goes out with Send all", t.ansi3).h(PX.note).text_size(11.5)));
 }
 
-/** The faux input; a click on it opens the thread in the bar with the input focused. @param {object} t @param {string} text */
+/** The faux input; a click on it starts a reply in the card, or edits a queued comment there. @param {object} t @param {string} text */
 const footView = (t, text) => h_flex().h(PX.foot).flex_none().px(PX.padX).items_center().border_t_1().border_color(t.border)
   .child(div().flex_1().min_w(0).h(30).px(10).flex().items_center().rounded(6).border_1().border_color(t.border).bg(t.background).text_color(t.muted).truncate().child(text));
 
-/** @param {object} t */
-const resolveView = (t) => h_flex().h(PX.act).flex_none().px(PX.padX).items_start()
-  .child(div().h(24).px(10).flex().items_center().rounded(6).border_1().border_color(t.border).text_size(12).text_color(t.foreground).child("Resolve"));
+/** The reply box once it is open: the shared textarea in a box that is as tall as the rows the layout counted. @param {object} t @param {{ editor: import("./comment_card.js").Editor, input: any }} spec */
+const editView = (t, { editor, input }) => v_flex().h(editorHeight(editor.rows)).flex_none().px(PX.padX).py(PX.pad).border_t_1().border_color(t.border)
+  .child(div().flex_1().min_h(0).px(10).py(6).rounded(6).border_1().border_color(t.accent).bg(t.background).overflow_hidden()
+    .child(Textarea.new(input).w_full().font_family(COMMENT_FONT).text_size(BODY_PX).text_color(t.foreground)));
+
+/** A button row under the reply box; its click is the list's, by the row's key. @param {object} t @param {string} label */
+const actionView = (t, label) => h_flex().h(PX.act).flex_none().px(PX.padX).items_start()
+  .child(div().h(24).px(10).flex().items_center().rounded(6).border_1().border_color(t.border).text_size(12).text_color(t.foreground).child(label));
 
 /** @param {object} t @param {"down" | "right"} dir */
 const chevron = (t, dir) => svg(`mods/workspace-chrome/chevron-${dir}.svg`).size(11).flex_none().text_color(t.muted);
 
-/** One piece of a thread card, filling the box it is given: the header, the posts, the reply box, the Resolve row, or the one-line marker. @param {Card | { marker: string }} c @param {object} t theme @param {{ now: number, open: boolean, part: "head" | "body" | "foot" | "resolve" | "marker", last: boolean, folded: boolean }} env open: the bar is on this thread; last: the piece closes the card's bottom edge; folded: the marker unfolds the thread on click, so it shows the chevron */
-export function cardView(c, t, { now, open, part, last, folded }) {
+/** One piece of a thread card, filling the box it is given: the header, the posts, the reply box, the Resolve row, or the one-line marker. @param {Card | { marker: string }} c @param {object} t theme @param {{ now: number, open: boolean, part: "head" | "body" | "foot" | "queue" | "remove" | "resolve" | "marker", last: boolean, folded: boolean, input: any }} env open: the bar is on this thread; input: the textarea the open reply box shows; last: the piece closes the card's bottom edge; folded: the marker unfolds the thread on click, so it shows the chevron */
+export function cardView(c, t, { now, open, part, last, folded, input }) {
   const box = v_flex().size_full().border_color(open ? t.accent : t.border).bg(t.raised).overflow_hidden().font_family(SANS).text_size(13).text_color(t.foreground);
   if ("marker" in c) return box.rounded(6).border_1().child(h_flex().h(PX.marker).px(PX.padX).gap(8).items_center().text_size(12).text_color(t.muted)
     .when(folded, (e) => e.child(chevron(t, "right"))).child(div().flex_1().min_w(0).truncate().child(c.marker)));
@@ -62,7 +68,8 @@ export function cardView(c, t, { now, open, part, last, folded }) {
       .child(div().flex_1().min_w(0).truncate().text_size(12).font_medium().text_color(t.muted).child(c.head)).child(chipView(t, c.chip)));
   const side = box.border_x_1().when(last, (e) => e.rounded_b(6).border_b_1());
   if (part === "body") return side.children(c.posts.map((post, i) => postView(t, { post, first: i === 0, now })));
-  return side.child(part === "foot" ? footView(t, c.foot) : resolveView(t));
+  if (part === "foot") return side.child(c.editor ? editView(t, { editor: c.editor, input }) : footView(t, c.foot));
+  return side.child(actionView(t, part === "resolve" ? "Resolve" : part === "remove" ? "Delete" : queueLabel(c.editor?.mode ?? null) ?? ""));
 }
 
 /** The Comment row under a selection, as a small accent card. @param {object} t */

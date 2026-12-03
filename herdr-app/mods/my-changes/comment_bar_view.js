@@ -51,7 +51,7 @@ const queueStrip = (host, t, n) => h_flex().h(48).px(12).gap(10).items_center()
 
 /** The bar, or null when nothing is open and nothing is queued. @param {any} host the Changes view @param {object} t theme */
 export function composerBar(host, t) {
-  const thread = barThread(host), queued = host.comments.drafts(), shows = barShows(host.composer, thread, queued);
+  const thread = barThread(host), queued = host.comments.drafts(), shows = barShows(host.composer, thread, queued, Boolean(thread && host.comments.collapsed.has(thread.id)));
   if (!shows.editor && !shows.queue) return null;
   return v_flex().id("comment-bar").flex_none().border_t_1().border_color(t.border).bg(t.raised).font_family(SANS).text_size(13).text_color(t.foreground)
     .on_mouse_down("left", (_e, cx) => cx.stop_propagation())

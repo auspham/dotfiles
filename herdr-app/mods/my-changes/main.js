@@ -178,8 +178,8 @@ export default class Changes extends View {
     this.comments = new CommentStore(isReviewPane()); this.sendDrafts = sender(this, this.comments); this.composer = null;
     this.commentInput = TextareaState.new({ placeholder: "Leave a comment. Ctrl+Enter queues it" });
     this.commentInput.set_auto_grow(2, 8);
-    // The bar's Queue button is dim until something is typed, so redraw when the input fills or empties.
-    this.commentInput.on("change", (_e, cx) => { const has = Boolean(this.commentInput.value().trim()); if (has !== this.hasComment) { this.hasComment = has; cx.notify(); } });
+    // The bar's Queue button is dim until something is typed, so redraw when the input fills or empties; a card that writes in itself also grows with each line.
+    this.commentInput.on("change", (_e, cx) => { const has = Boolean(this.commentInput.value().trim()); if (has !== this.hasComment || this.composer) { this.hasComment = has; cx.notify(); } });
     // Only Ctrl+Enter (a secondary submit) queues, so plain Enter stays free for new lines in the comment.
     this.commentInput.on("submit", (e, cx) => { if (e?.secondary) submitComposer(this, cx); });
     this.commentInput.on("focus", (_e, cx) => { this.typing = true; cx.notify(); });

@@ -5,6 +5,9 @@ import { waiting, isDraft } from "./comment_threads.js";
 /** @typedef {import("./comment_threads.js").Thread} Thread */
 /** @typedef {"new" | "reply" | "edit"} WriteMode */
 
+/** The mode the open card writes in itself, or null when the bar has to: a resolved or folded thread draws only a one-line marker. @param {{ mode: "new" } | { mode: "thread", editing?: boolean } | null} composer @param {Thread | null} thread @param {boolean} [collapsed] */
+export const inlineMode = (composer, thread, collapsed = false) => (thread && !thread.resolved && !collapsed ? writeMode(composer, thread) : null);
+
 const QUEUE_LABEL = { new: "Queue comment", reply: "Queue reply", edit: "Save changes" };
 
 /** What the input writes, or null when the bar shows no input. A queued comment is only rewritten through Edit, since a reply under it would stack a second queued comment. @param {{ mode: "new" } | { mode: "thread", editing?: boolean } | null} composer @param {Thread | null} thread @returns {WriteMode | null} */
@@ -27,5 +30,5 @@ export const barTitle = (mode, where) => `${mode ? TITLE[mode] : "Thread on"} ${
 /** The Send all strip's text. @param {number} n */
 export const queuedText = (n) => `${n} comment${n === 1 ? "" : "s"} queued`;
 
-/** Which parts of the bar show. The Send all strip depends only on the queue, so a closed or vanished thread never hides it. @param {{ mode: "new" } | { mode: "thread" } | null} composer @param {Thread | null} thread @param {number} queued */
-export const barShows = (composer, thread, queued) => ({ editor: composer?.mode === "new" || Boolean(composer && thread), queue: queued > 0 });
+/** Which parts of the bar show. The Send all strip depends only on the queue, so a closed or vanished thread never hides it. A card that writes in itself needs no editor here. @param {{ mode: "new" } | { mode: "thread" } | null} composer @param {Thread | null} thread @param {number} queued @param {boolean} [collapsed] */
+export const barShows = (composer, thread, queued, collapsed = false) => ({ editor: composer?.mode === "new" || Boolean(composer && thread && !inlineMode(composer, thread, collapsed)), queue: queued > 0 });
