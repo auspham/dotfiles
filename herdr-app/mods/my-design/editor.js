@@ -5,7 +5,7 @@ import { Textarea } from "gpui-base";
 import { COMIC_SHANNS } from "./draw.js";
 import { toScreen } from "./view.js";
 import { toolAfter } from "./tools.js";
-import { startingText, editChanges, selectedAfter } from "./editing.js";
+import { startingText, wrapsWhileTyped, editChanges, selectedAfter } from "./editing.js";
 import { drawTyped, placeCaret } from "./typed.js";
 import { appZoom } from "./pointer.js";
 
@@ -20,8 +20,8 @@ export function openEditor(pane, editor, cx) {
   const value = startingText(pane.scene.raw, editor);
   pane.editor = editor;
   pane.selected = [];
-  // A label wraps inside its container; a free text only breaks where Enter was pressed.
-  pane.input.set_soft_wrap(editor.containerId !== null);
+  // A label wraps inside its container and a fixed-width free text to its width; an auto-sized one only breaks where Enter was pressed.
+  pane.input.set_soft_wrap(wrapsWhileTyped(pane.scene.raw, editor));
   pane.input.set_value(value);
   pane.input.set_selected_range({ start: 0, end: value.length });
   pane.input.focus();

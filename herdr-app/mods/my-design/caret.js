@@ -5,8 +5,11 @@ import { lineWidth, LINE_HEIGHT } from "./build.js";
 const isSpace = (c) => c !== undefined && /\s/.test(c);
 const ALIGN_SHARE = { center: 0.5, right: 1 };
 
-/** The lines as the textarea's box shows them: a label's saved wrapped text, a free text as typed. */
-export const shownText = (typed, text) => (text.containerId ? text.text : typed);
+/** True for a text whose width is fixed and which wraps to it: a label, or a free text given a width by a side handle. */
+export const wraps = (text) => Boolean(text.containerId) || text.autoResize === false;
+
+/** The lines as the textarea's box shows them: the saved wrapped text of a text that wraps, else as typed. */
+export const shownText = (typed, text) => (wraps(text) ? text.text : typed);
 
 /** How far a line starts from the text's left edge: nothing for left, half the spare width for centre, all of it for right, as the saved text is laid out. @param {{ textAlign?: string, width?: number, fontSize: number }} text */
 export function lineOffset(text, line) {
@@ -16,8 +19,8 @@ export function lineOffset(text, line) {
 
 /**
  * Where a caret at `offset` (UTF-16) in the typed text sits, in scene units from the text's top left, and how tall it is.
- * A label's textarea wraps as its saved `text` is wrapped (editorBox sizes it so), so the caret is found on those lines; a free text's textarea does not wrap.
- * @param {string} typed @param {number} offset @param {{ text: string, containerId: string | null, fontSize: number, lineHeight?: number, textAlign?: string, width?: number }} text
+ * A textarea that wraps (a label, or a free text with a fixed width) wraps as its saved `text` is wrapped (editorBox sizes it so), so the caret is found on those lines; other free texts do not wrap.
+ * @param {string} typed @param {number} offset @param {{ text: string, containerId: string | null, autoResize?: boolean, fontSize: number, lineHeight?: number, textAlign?: string, width?: number }} text
  */
 export function caretSpot(typed, offset, text) {
   const wrapped = shownText(typed, text);

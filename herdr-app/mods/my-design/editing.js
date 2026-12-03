@@ -130,6 +130,9 @@ function editedNow(elements, editor) {
   return container ? boundText(elements, container) : find(elements, editor.id);
 }
 
+/** True when the textarea wraps while typing: a label, or a free text with a fixed width (autoResize false). @param {Editor} editor */
+export const wrapsWhileTyped = (elements, editor) => editor.containerId !== null || editedNow(elements, editor)?.autoResize === false;
+
 /** What the textarea starts with: the text as it was typed (Excalidraw's originalText), or nothing for a new one. @param {Editor} editor */
 export function startingText(elements, editor) {
   const el = editedNow(elements, editor);

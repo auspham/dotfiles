@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { enterEditor, doubleClickEditor, textToolEditor, savesTyping, setLabel, setText, startingText, editChanges, selectedAfter, editorBox } from "../editing.js";
+import { enterEditor, doubleClickEditor, textToolEditor, savesTyping, setLabel, setText, startingText, wrapsWhileTyped, editChanges, selectedAfter, editorBox } from "../editing.js";
 import { DEFAULT_STYLE } from "../build.js";
 import { hitTest } from "../hit.js";
 
@@ -96,6 +96,10 @@ const opens = (editor) => [editor.id, editor.containerId];
   const fresh = { id: null, containerId: null, at: { x: 500, y: 500 }, style };
   assert.equal(startingText(els, label), "Ask", "editing a label starts from what was typed");
   assert.equal(startingText(els, fresh), "", "a new text starts empty");
+  assert.equal(wrapsWhileTyped(els, label), true, "a label wraps while typed");
+  const fixedNote = { id: "note", containerId: null, at: { x: 0, y: 200 }, style };
+  assert.equal(wrapsWhileTyped([{ ...els[4], autoResize: false }], fixedNote), true, "a free text with a fixed width wraps while typed");
+  assert.equal(wrapsWhileTyped(els, fresh), false, "a new free text does not wrap while typed");
   assert.deepEqual(editChanges(els, label, "Ask"), [], "saving an unchanged label writes nothing");
   assert.deepEqual(editChanges(els, fresh, "   "), [], "saving a blank new text writes nothing");
   const [made] = editChanges(els, fresh, "two\nlines ");

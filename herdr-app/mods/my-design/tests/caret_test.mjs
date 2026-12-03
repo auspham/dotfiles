@@ -35,6 +35,14 @@ const label = (typed, maxWidth) => ({ text: wrapText(typed, 20, maxWidth), conta
   const text = { text: "", containerId: "box", fontSize: 40, lineHeight: 1.5 };
   assert.deepEqual(caretSpot("", 0, text), { x: 0, y: 0, height: 60 }, "an empty label's caret is as tall as its font's line");
 }
+{
+  const typed = "incentive = some sort of reward schema, it does not unique to an user\ngrant = unique to 1 user, 1 incentive can have multiple grants, a grant is a commit from us to \"willing to give\" this reward\n        to the user. However it's up to them if they want to claim it or not\nbundle = combination of grant so that if they win big they can claim multiple grants as a bundle instead of each individual one\nbudget = total amount of grant with limitation";
+  const text = { text: wrapText(typed, 20, 1034.56), originalText: typed, containerId: null, autoResize: false, fontSize: 20, lineHeight: 1.25, textAlign: "left", width: 1034.56 };
+  assert.equal(text.text.split("\n")[2], "\"willing to give\" this reward", "the fixed width wraps line 2 after 'commit from us to'");
+  const end = typed.indexOf("\n        to the user");
+  assert.equal(caretSpot(typed, end + 1, text).y, 3 * 25, "after the wrap a fixed-width free text's caret is on the wrapped line, not the typed one");
+  assert.equal(caretSpot(typed, typed.length, text).y, 6 * 25, "at the end the caret counts every wrapped line");
+}
 console.log("caret_test ok");
 {
   const typed = "ab\nabcd";
