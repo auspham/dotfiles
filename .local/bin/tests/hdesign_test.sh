@@ -96,4 +96,17 @@ if "$hdesign" resolve "$file" r1 2>/dev/null; then fail "a resolved thread canno
 "$hdesign" resolve "$file" x1 >/dev/null
 [ "$("$hdesign" notes "$file")" = "No open threads." ] || fail "says when no thread is open"
 
+"$hdesign" link "$file" r1 /repo/a.go:12 /repo/b.go >/dev/null || fail "links an element"
+[ "$(el r1 | jq -c '[.customData.code, .customData.tag, .customData.thread.id, .version]')" = '[["/repo/a.go:12","/repo/b.go"],"keep","th1",6]' ] || fail "link sets the list and keeps the thread and other customData"
+"$hdesign" link "$file" r2 /repo/c.go:3 >/dev/null || fail "links an element that has no customData"
+[ "$(el r2 | jq -c .customData)" = '{"code":["/repo/c.go:3"]}' ] || fail "link starts customData on an element without any"
+"$hdesign" link "$file" r1 /repo/z.go >/dev/null
+[ "$(el r1 | jq -c .customData.code)" = '["/repo/z.go"]' ] || fail "link replaces the list"
+cp "$file" "$before"
+if "$hdesign" link "$file" r1 relative.go 2>/dev/null; then fail "rejects a relative path"; fi
+if "$hdesign" link "$file" r1 /repo/a.go:x 2>/dev/null; then fail "rejects a bad line"; fi
+if "$hdesign" link "$file" r1 2>/dev/null; then fail "rejects no links"; fi
+if "$hdesign" link "$file" nope /repo/a.go 2>/dev/null; then fail "rejects an unknown element"; fi
+cmp -s "$file" "$before" || fail "a refused link writes nothing"
+
 echo "hdesign: all checks passed"

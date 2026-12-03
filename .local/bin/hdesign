@@ -3,6 +3,7 @@
 //   hdesign notes <file>                          the open threads
 //   hdesign answer <file> <element-id> "<text>"   adds the coordinator's answer to the element's thread
 //   hdesign resolve <file> <element-id>           marks the element's thread resolved
+//   hdesign link <file> <element-id> <path[:line]>...  sets the element's code links, which "Open in Zed" opens
 // The format is in claude/skills/herdr-coordinator/SKILL.md, "Design sessions". It uses the installed my-design mod's modules, so the CLI and the pane share one implementation.
 "use strict";
 
@@ -24,7 +25,7 @@ function die(message) {
 }
 
 function usage() {
-  console.error('usage: hdesign notes <file>\n       hdesign answer <file> <element-id> "<text>"\n       hdesign resolve <file> <element-id>');
+  console.error('usage: hdesign notes <file>\n       hdesign answer <file> <element-id> "<text>"\n       hdesign resolve <file> <element-id>\n       hdesign link <file> <element-id> <path[:line]>...');
   process.exit(2);
 }
 
@@ -32,7 +33,7 @@ async function loadMod() {
   const dir = join(process.env.HERDR_APP_HOME || join(homedir(), ".config/herdr-app"), "mods", "my-design");
   if (!existsSync(join(dir, "threads.js"))) die(`the my-design mod is not installed in ${dir} (copy herdr-app/mods/my-design there)`);
   const load = (name) => import(pathToFileURL(join(dir, name)).href);
-  const modules = await Promise.all(["threads.js", "write.js"].map(load));
+  const modules = await Promise.all(["threads.js", "links.js", "write.js"].map(load));
   return Object.assign({}, ...modules);
 }
 
@@ -73,36 +74,53 @@ function printThreads(mod, elements) {
 
 /** The element with an open thread, read fresh. @param {object} mod @param {string} path @param {string} id @returns {Element} */
 function openThread(mod, path, id) {
-  const el = readElements(path).find((e) => e.id === id);
-  if (!el) die(`no element ${id} in ${path}`);
+  const el = findElement(path, id);
   if (!mod.isOpen(el)) die(`${id} has no open thread`);
   return el;
 }
 
-/** Writes the change `make` builds from the element as the file has it now, again on a fresh read when an edit saved meanwhile wins. @param {(el: Element) => Element} make */
-async function writeThread(mod, path, id, make) {
+/** The element, read fresh. @param {string} path @param {string} id @returns {Element} */
+function findElement(path, id) {
+  const el = readElements(path).find((e) => e.id === id);
+  if (!el) die(`no element ${id} in ${path}`);
+  return el;
+}
+
+/** Writes the change `make` builds from the element `read` returns now, again on a fresh read when an edit saved meanwhile wins. @param {() => Element} read @param {(el: Element) => Element} make */
+async function writeChange(mod, path, read, make) {
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
-    const { kept } = await mod.writeElements(path, [make(openThread(mod, path, id))], io);
+    const { kept } = await mod.writeElements(path, [make(read())], io);
     if (!kept.length) return;
   }
-  die(`${id} kept changing while writing; run the command again`);
+  die(`${read().id} kept changing while writing; run the command again`);
+}
+
+/** Replaces the element's links, its thread untouched. @param {string[]} links */
+async function setLinks(mod, path, id, links) {
+  if (!links.length) usage();
+  const bad = links.find((link) => !mod.isLink(link));
+  if (bad) die(`${bad} is not an absolute path or path:line`);
+  await writeChange(mod, path, () => findElement(path, id), (el) => mod.withLinks(el, links));
+  console.log(`hdesign: linked ${id} to ${links.length} place${links.length === 1 ? "" : "s"}`);
 }
 
 /** @param {string[]} args */
 async function main([command, file, id, ...words]) {
-  if (!["notes", "answer", "resolve"].includes(command) || !file) usage();
+  if (!["notes", "answer", "resolve", "link"].includes(command) || !file) usage();
   const path = resolve(file);
   const mod = await loadMod();
   if (command === "notes") return printThreads(mod, readElements(path));
   if (!id) usage();
+  if (command === "link") return setLinks(mod, path, id, words);
   openThread(mod, path, id);
+  const readThread = () => openThread(mod, path, id);
   if (command === "resolve") {
-    await writeThread(mod, path, id, mod.withResolved);
+    await writeChange(mod, path, readThread, mod.withResolved);
     return console.log(`hdesign: resolved the thread on ${id}`);
   }
   const text = words.join(" ").trim();
   if (!text) die("the answer is empty");
-  await writeThread(mod, path, id, (el) => mod.withPost(el, { by: "coordinator", text, at: Date.now() }));
+  await writeChange(mod, path, readThread, (el) => mod.withPost(el, { by: "coordinator", text, at: Date.now() }));
   console.log(`hdesign: answered on ${id}`);
 }
 

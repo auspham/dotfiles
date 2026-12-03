@@ -81,6 +81,8 @@ Your user comments on elements, and you answer in the same thread:
 - The pane pings you in your terminal with one line: `[Design comment <element-id>] <subject>: <text>. File: <file>. Answer with hdesign answer <file> <element-id> "<answer>".` Read the file, answer in the thread, and when you agree on a change, change the diagram itself.
 - Answers go in the thread, never as drawn text on the canvas. Answers may use markdown, which the card renders. Don't write threads by hand: list the open ones with `hdesign notes <file>`, answer with `hdesign answer <file> <element-id> "<text>"`, and when your user agrees, resolve with `hdesign resolve <file> <element-id>`.
 
+When you draw a box or arrow for code, or your user asks to open an element in Zed, link it with `hdesign link <file> <element-id> <path[:line]>...` (it replaces the element's list; an arrow may link both ends). Use absolute paths in the main checkout, never a child worktree, with the line of the main function. Right-click on a linked element then offers Open in Zed.
+
 Once the design is agreed, every child's task names the design file and the element ids (and labels) of the part it owns, so children work from the diagram. The diagram is a reference only: don't put child status on it.
 
 When your user agrees a design, add one line to Decisions in `notes.md`: the drawing's path, what was decided and the key element ids, so every coordinator in the space can find it without reading the JSON. Update that line when the design changes; don't copy the diagram into the notes. Another coordinator's drawing is the path in its terminal's `design` label, readable by any coordinator in the space: read it, but never edit it unless its owner agrees.

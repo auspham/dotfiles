@@ -16,6 +16,8 @@ import { copiedStyle, pasteStyleChanges } from "./styles.js";
 import { flipChanges } from "./flip.js";
 import { duplicateChanges } from "./duplicate.js";
 import { lockChanges } from "./lock.js";
+import { linksOfAll } from "./links.js";
+import { openInZed } from "./zed.js";
 import { isDark, toggleTheme } from "./appearance.js";
 import { isThemeKey } from "./theme.js";
 import { isGridKey } from "./grid.js";
@@ -90,6 +92,7 @@ function runItem(pane, id, target, cx) {
   } else if (id === "theme") toggleTheme();
   else if (id === "grid") toggleGrid(pane, cx);
   else if (id === "selectAll") pane.selected = selectAll(pane.scene.elements);
+  else if (id === "openInZed") openInZed(linksOfAll(pane.scene.raw.filter((el) => ids.includes(el.id))));
   else if (id === "comment") return openCard(pane, ids[0], cx);
   cx.notify();
 }

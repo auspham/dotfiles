@@ -1,16 +1,19 @@
 // The right-click menu's items as Excalidraw's getContextMenuItems lists them, kept to the ones the pane has, with master's labels, separators and shortcut text; and the keys that run one. Pure: no herdr imports, so node can test it.
 
+import { linksOfAll } from "./links.js";
+
 export const SEPARATOR = "separator";
 
 // Master's order and separators; Comment is the pane's own, alone before Delete.
 const ELEMENT_MENU = [
-  "cut", "copy", "paste", SEPARATOR, "copyStyles", "pasteStyles", SEPARATOR,
+  "openInZed", SEPARATOR, "cut", "copy", "paste", SEPARATOR, "copyStyles", "pasteStyles", SEPARATOR,
   "sendBackward", "bringForward", "sendToBack", "bringToFront", SEPARATOR,
   "flipHorizontal", "flipVertical", SEPARATOR, "duplicate", "lock", SEPARATOR, "comment", SEPARATOR, "delete",
 ];
 const CANVAS_MENU = ["paste", SEPARATOR, "selectAll", SEPARATOR, "grid", "theme"];
 
 const LABELS = {
+  openInZed: "Open in Zed",
   cut: "Cut", copy: "Copy", paste: "Paste", copyStyles: "Copy styles", pasteStyles: "Paste styles",
   sendBackward: "Send backward", bringForward: "Bring forward", sendToBack: "Send to back", bringToFront: "Bring to front",
   flipHorizontal: "Flip horizontal", flipVertical: "Flip vertical", duplicate: "Duplicate", lock: "Lock",
@@ -41,7 +44,7 @@ function shortcutOf(id, mac) {
 /** @typedef {{ id: string, label: string, shortcut: string, danger: boolean }} MenuItem */
 
 /**
- * What the menu shows: for an element, or for the canvas. Lock reads Unlock when any selected element is locked, as master's label does; Comment shows for one selected element, since a thread is on one; a separator never leads or doubles, as ContextMenu drops them.
+ * What the menu shows: for an element, or for the canvas. Lock reads Unlock when any selected element is locked, as master's label does; Comment shows for one selected element, since a thread is on one; Open in Zed shows when a selected element has code links; a separator never leads or doubles, as ContextMenu drops them.
  * Theme reads Light mode while the pane is dark.
  * @param {"element" | "canvas"} kind @param {object[]} selected the selected raw elements @param {boolean} mac @param {boolean} dark @returns {(MenuItem | typeof SEPARATOR)[]}
  */
@@ -55,6 +58,7 @@ export function menuItems(kind, selected, mac, dark) {
     }
     if (id === "lock" && !selected.length) continue;
     if (id === "comment" && selected.length !== 1) continue;
+    if (id === "openInZed" && !linksOfAll(selected).length) continue;
     const label = id === "lock" && selected.some((el) => el.locked) ? "Unlock" : id === "theme" && dark ? "Light mode" : LABELS[id];
     items.push({ id, label, shortcut: shortcutOf(id, mac), danger: id === "delete" });
   }
