@@ -2,6 +2,7 @@
 
 import { PathBuilder } from "gpui-kit";
 import { freedrawPieces } from "./ribbon.js";
+import { cutPolyline } from "./cut.js";
 import { cornerRadius, diamondPoints, dashArray, isLoop, arrowheadPoints, cornerCut } from "./geometry.js";
 
 /** Excalidraw's frame look: a fixed screen size whatever the zoom. */
@@ -9,15 +10,15 @@ export const FRAME = { stroke: "#bbbbbb", width: 2, radius: 8, name: "#999999", 
 
 /** @typedef {{ path: import("gpui-kit").Path, color: string }} Layer */
 
-/** The fill, the stroke and any arrowheads of an element, in paint order. @param {import("./scene.js").Element} el @param {number} z @returns {Layer[]} */
-export function elementLayers(el, z) {
+/** The fill, the stroke and any arrowheads of an element, in paint order. An arrow's line is cut out of the hole, a scene rect where its label sits. @param {import("./scene.js").Element} el @param {number} z @param {import("./cut.js").Rect | null} hole @returns {Layer[]} */
+export function elementLayers(el, z, hole = null) {
   // A line needs two points to have a segment to draw.
   if (el.points && el.points.length < 2) return [];
   const layers = [];
   if (el.backgroundColor && fillable(el)) layers.push({ path: closeIfLine(outline(PathBuilder.fill(), el, z), el).build(), color: el.backgroundColor });
   if (el.type === "frame") return [...layers, { path: outline(PathBuilder.stroke(FRAME.width), el, z).build(), color: FRAME.stroke }];
   if (el.type === "freedraw") return [...layers, ...freedraw(el, z)];
-  if (el.strokeWidth > 0) layers.push({ path: stroke(el, z), color: el.strokeColor });
+  if (el.strokeWidth > 0) layers.push({ path: stroke(el, z, hole), color: el.strokeColor });
   if (el.type === "arrow") layers.push(...arrowheads(el, z));
   return layers;
 }
@@ -29,11 +30,11 @@ function fillable(el) {
 
 const closeIfLine = (b, el) => (el.points ? b.close() : b);
 
-function stroke(el, z) {
+function stroke(el, z, hole) {
   // Excalidraw widens dashed and dotted strokes by 0.5 so they read as heavy as solid ones.
   const width = (el.strokeStyle === "solid" ? el.strokeWidth : el.strokeWidth + 0.5) * z;
   const dash = dashArray(el.strokeStyle, el.strokeWidth);
-  const b = outline(PathBuilder.stroke(width), el, z);
+  const b = outline(PathBuilder.stroke(width), el, z, hole);
   return (dash ? b.dash_array(dash.map((d) => d * z)) : b).build();
 }
 
@@ -51,13 +52,14 @@ function freedraw(el, z) {
   });
 }
 
-function outline(b, el, z) {
+function outline(b, el, z, hole = null) {
   const w = el.width * z, h = el.height * z;
   if (el.type === "rectangle") return roundedRect(b, w, h, cornerRadius(Math.min(el.width, el.height), el.roundness) * z);
   if (el.type === "frame") return roundedRect(b, w, h, Math.min(FRAME.radius, w / 2, h / 2));
   if (el.type === "ellipse") return b.move_to(0, h / 2).arc_to(w / 2, h / 2, 0, false, true, w, h / 2).arc_to(w / 2, h / 2, 0, false, true, 0, h / 2).close();
   if (el.type === "diamond") return diamond(b, el, z);
-  return polyline(b, el.points.map(([x, y]) => [x * z, y * z]), el.elbowed ? z : 0);
+  const pieces = hole && el.type === "arrow" ? cutPolyline(el.points, hole) : [el.points];
+  return pieces.reduce((path, piece) => polyline(path, piece.map(([x, y]) => [x * z, y * z]), el.elbowed ? z : 0), b);
 }
 
 function roundedRect(b, w, h, r) {

@@ -9,13 +9,14 @@ import { tint, ui } from "./theme.js";
 /** Excalidraw's fontFamily 8, bundled in fonts/ under this family name. Other families use Herdr's UI font. */
 export const COMIC_SHANNS = "Comic Shanns Regular";
 const SELECTION_PAD = 4;
+const LABEL_GAP = 4;
 // Excalidraw's point handle: a 10 px circle, white at 90%, outlined in #5e5ad8.
 const POINT_SIZE = 10;
 const VERTICAL_SHARE = { top: 0, middle: 0.5, bottom: 1 };
 
 /**
  * Built paths by element id at one zoom, kept on the view: panning moves only the layer, and an element's paths are rebuilt only when its parsed object changes, so a drag rebuilds just what it moves.
- * @typedef {{ zoom: number, layers: Map<string, { el: object, layers: import("./paths.js").Layer[] }> }} PathCache
+ * @typedef {{ zoom: number, layers: Map<string, { el: object, key: string, layers: import("./paths.js").Layer[] }> }} PathCache
  */
 
 /** @returns {PathCache} */
@@ -26,21 +27,27 @@ export function drawScene(scene, view, cache) {
   // Only this frame's elements are kept, so deleted and draft elements do not pile up.
   const previous = cache.zoom === view.zoom ? cache.layers : new Map();
   Object.assign(cache, { zoom: view.zoom, layers: new Map() });
-  const arrows = new Set(scene.elements.filter((el) => el.type === "arrow").map((el) => el.id));
+  const labels = new Map(scene.elements.filter((el) => el.type === "text" && el.containerId).map((el) => [el.containerId, el]));
   return div().absolute().left(view.x).top(view.y).children(scene.elements.map((el) => {
-    // Excalidraw cuts an arrow's line where its label sits; painting the label's box in the canvas color does the same.
-    const mask = el.containerId && arrows.has(el.containerId) ? scene.background : null;
+    const hole = el.type === "arrow" && labels.has(el.id) ? labelHole(el, labels.get(el.id)) : null;
+    const key = hole ? `${hole.x},${hole.y},${hole.width},${hole.height}` : "";
     const kept = previous.get(el.id);
-    const layers = el.type === "text" ? [] : kept?.el === el ? kept.layers : elementLayers(el, view.zoom);
-    cache.layers.set(el.id, { el, layers });
-    return drawElement(el, view.zoom, layers, mask);
+    // A label that moves or resizes changes where the arrow is cut, though the arrow itself is the same object.
+    const layers = el.type === "text" ? [] : kept?.el === el && kept.key === key ? kept.layers : elementLayers(el, view.zoom, hole);
+    cache.layers.set(el.id, { el, key, layers });
+    return drawElement(el, view.zoom, layers);
   }));
 }
 
-function drawElement(el, z, layers, mask) {
+/** The label's box plus a little room, in the arrow's own coordinates, where its line is cut away. */
+function labelHole(arrow, label) {
+  return { x: label.x - arrow.x - LABEL_GAP, y: label.y - arrow.y - LABEL_GAP, width: label.width + 2 * LABEL_GAP, height: label.height + 2 * LABEL_GAP };
+}
+
+function drawElement(el, z, layers) {
   let box = div().absolute().left(el.x * z).top(el.y * z).w(Math.max(1, el.width * z)).h(Math.max(1, el.height * z));
   if (el.opacity < 100) box = box.opacity(el.opacity / 100);
-  if (el.type === "text") return (mask ? box.bg(tint(mask)) : box).children(textLines(el, z));
+  if (el.type === "text") return box.children(textLines(el, z));
   // Paths may reach outside the box (points left of x, arrowheads, strokes): GPUI paints them anyway.
   const painted = layers.map((layer) => window.paint_path(layer.path, tint(layer.color)).absolute().left(0).top(0).size_full());
   return box.children(el.type === "frame" ? [...painted, frameName(el, z)] : painted);
