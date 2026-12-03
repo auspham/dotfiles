@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { clickBlock } from "../comment_actions.js";
+import { clickBlock, pickClosesComposer } from "../comment_actions.js";
 import { threadBlocks } from "../comment_layout.js";
 import { threadCard, actionRects, PX } from "../comment_card.js";
 import { newThread, patchLast } from "../comment_threads.js";
@@ -86,5 +86,11 @@ for (const x of [undefined, null, PX.left + del.x + del.w + 1, 0]) {
   clickBlock(host, actionKey, cx);
   assert.deepEqual([calls, host.commentInput.value], [[], "my reply"], `a press at ${x} that is on no button does nothing`);
 }
+
+assert.equal(pickClosesComposer({ mode: "thread", id: "c1" }, ""), true, "picking a line closes an empty inline reply so the Comment row can show");
+assert.equal(pickClosesComposer({ mode: "thread", id: "c1" }, "  \n"), true, "blank text counts as empty");
+assert.equal(pickClosesComposer({ mode: "thread", id: "c1" }, "half a reply"), false, "picking a line keeps an inline reply that has typed text");
+assert.equal(pickClosesComposer({ mode: "new", anchor }, ""), false, "picking a line leaves a new comment's bar alone");
+assert.equal(pickClosesComposer(null, ""), false, "picking a line with no composer has nothing to close");
 
 console.log("my-changes comment actions: all checks passed");

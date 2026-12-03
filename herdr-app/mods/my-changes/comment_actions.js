@@ -26,6 +26,9 @@ export function openComposer(host, cx) {
 /** @param {any} host @param {any} cx */
 export function closeComposer(host, cx) { host.composer = null; setInput(host, ""); host.handle.focus(); cx.notify(); }
 
+/** Whether picking a diff line closes the open composer: an inline reply with nothing typed would otherwise keep the new selection from showing its Comment row. @param {Composer | null} composer @param {string} text what the input holds */
+export const pickClosesComposer = (composer, text) => composer?.mode === "thread" && !text.trim();
+
 /** A click on an inline block: the Comment row opens the bar, a card's header or collapsed marker folds or unfolds the thread and leaves the bar as it is, its Resolve row resolves it as the bar's Resolve does, its reply box starts writing in the card (rewriting a queued comment), its editor's action row queues, deletes or resolves, and the posts open the thread. A click while the card already writes keeps what is typed. True when the key was a block's. @param {any} host @param {string} key @param {any} cx @param {boolean} [secondary] a right-click, which opens the thread rather than resolving it */
 export function clickBlock(host, key, cx, secondary = false) {
   const hit = blockClick(key);

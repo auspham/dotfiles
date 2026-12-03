@@ -18,7 +18,7 @@ import { applyChatReplies, chatListening, settleChat } from "./ask_agent.js";
 import { listening } from "./comment_replies.js";
 import { commentLayout, blockView } from "./comment_view.js";
 import { drawnPx } from "./comment_layout.js";
-import { openComposer, closeComposer, clickBlock, submitComposer } from "./comment_actions.js";
+import { openComposer, closeComposer, clickBlock, submitComposer, pickClosesComposer } from "./comment_actions.js";
 import { composerBar } from "./comment_bar_view.js";
 import { listShown } from "./comment_list.js";
 import { refreshAction } from "./load_gate.js";
@@ -377,6 +377,7 @@ export default class Changes extends View {
   pickRow(key, extend, cx) {
     const index = Number(/(\d+)$/.exec(key)?.[1] ?? -1), row = this.rowsNow()[index];
     if (!row || row.kind === "@" || row.kind === "") return;
+    if (pickClosesComposer(this.composer, this.commentInput.value())) closeComposer(this, cx);
     if (extend && this.sel) this.sel = { from: this.sel.from, to: index };
     else if (!extend && this.sel && this.sel.from === index && this.sel.to === index) this.sel = null;
     else this.sel = { from: index, to: index };
