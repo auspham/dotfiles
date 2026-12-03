@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { newThread, addReply, patchLast, patchMany, editDraft, discardDraft, isDraft, setResolved, removeThread, lastOf, waiting, settleAfterReload, parseThreads, threadId, storeKey, loadThreads } from "../comment_threads.js";
+import { newThread, addReply, patchLast, patchMany, editDraft, discardDraft, isDraft, setResolved, removeThread, lastOf, waiting, settleAfterReload, parseThreads, threadId, storeKey, loadThreads, followRows } from "../comment_threads.js";
 import { draftsOf, stillThere, batchPath, batchNote, batchLine, sentSuffix } from "../comment_batch.js";
 import { parseReplies, applyReplies, repliesPath, listening } from "../comment_replies.js";
 import { pickTarget, commentNote, claudePrompt } from "../comment_prompt.js";
@@ -127,5 +127,11 @@ assert.equal(loadFrom(older).threads[0].exchanges.length, 2, "a thread kept unde
 store.set(`comments:${root}:work`, [newThread({ id: "cghi789", path: "src/c.js", anchor, q: "Stale?", now: 1700 })]);
 assert.deepEqual(loadFrom(store).threads.map((t) => t.id), ["cabc123", "cdef456"], "a legacy key left behind does not come back once the folder has its own");
 assert.ok(store.has(`comments:${root}:work`), "loading never touches legacy keys once the folder has its own");
+
+const moved = [{ kind: "@", text: "@@" }, { kind: "+", number: 7, text: "let x = 2" }];
+const followed = followRows([newThread({ id: "cabc123", path: "a.js", anchor, q: "Why?", now: 1 }), newThread({ id: "cdef456", path: "b.js", anchor, q: "Why?", now: 1 })], "a.js", moved);
+assert.deepEqual(followed.map((t) => t.anchor.lines[0].n), [7, anchor.lines[0].n], "a moved thread takes its new line number and other files' threads are left alone");
+const same = [newThread({ id: "cabc123", path: "a.js", anchor, q: "Why?", now: 1 })];
+assert.equal(followRows(same, "a.js", [{ kind: "@", text: "@@" }, { kind: "+", number: anchor.lines[0].n, text: anchor.lines[0].text }]), same, "threads that did not move come back as the same list");
 
 console.log("my-changes comment threads: all checks passed");

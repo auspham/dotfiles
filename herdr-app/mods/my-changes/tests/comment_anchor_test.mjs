@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { makeAnchor, locate, toUnified, splitSources, anchorLabel, anchorText, parseAnchor } from "../comment_anchor.js";
+import { makeAnchor, locate, follow, toUnified, splitSources, anchorLabel, anchorText, parseAnchor } from "../comment_anchor.js";
 
 const ctx = (n, text) => ({ kind: " ", old: n, number: n, text });
 const add = (n, text) => ({ kind: "+", number: n, text });
@@ -39,5 +39,13 @@ assert.deepEqual(parseAnchor(JSON.parse(JSON.stringify(anchor))), anchor, "a sto
 assert.equal(parseAnchor({ ...anchor, lines: [] }), null, "an anchor without lines is rejected");
 assert.equal(parseAnchor({ ...anchor, lines: [{ side: "mid", n: 1, text: "" }] }), null, "an anchor with a bad side is rejected");
 assert.equal(parseAnchor({ ...anchor, before: [1] }), null, "an anchor with bad context is rejected");
+
+// The real thread cvu5s46: anchored on line 49, which an edit of 4 lines above moved to 53.
+const realLine = "        duration_seconds: durationSeconds,";
+const realAnchor = { lines: [{ side: "new", n: 49, text: realLine }], before: ["        user_id: userId,", "        rate,", "        scope: scope ?? null,"], after: ["      })", "      .returning(\"*\");", "    if (!row) throw createErrorMessage(\"userMultiplierNotCreated\");"] };
+const fileRows = (before) => [hunk("@@ -0,0 +1,60 @@"), ...[...Array(before).fill("x"), ...realAnchor.before, realLine, ...realAnchor.after].map((text, i) => add(i + 1, text))];
+assert.equal(follow(realAnchor, fileRows(45)).lines[0].n, 49, "an anchor whose line did not move keeps its number");
+assert.deepEqual(follow(realAnchor, fileRows(49)).lines.map((l) => l.n), [53], "an anchor follows its line to the number it has now");
+assert.deepEqual(follow(realAnchor, [hunk(), add(1, "unrelated")]), realAnchor, "an anchor whose text is gone keeps its stored number");
 
 console.log("my-changes comment anchors: all checks passed");

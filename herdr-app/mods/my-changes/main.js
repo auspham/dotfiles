@@ -980,6 +980,7 @@ export default class Changes extends View {
       const shown = lines.slice(0, MAX_ROWS).map(line => line.length > 4000 ? line.slice(0, 4000) + "… (line truncated)" : line);
       this.truncated = lines.length > MAX_ROWS;
       this.setLines(shown, path);
+      this.comments.follow(path, this.rows);
       file.hash = hashLines(lines);
       const mark = this.marks[path];
       if (mark?.sig === this.sig(file) && mark.hash && mark.hash !== file.hash) file.changedSince = true;

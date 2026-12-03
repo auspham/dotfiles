@@ -1,6 +1,6 @@
 // Comment threads on diff lines and the changes made to them. Every change returns a new list. Pure: no herdr imports, so node can test it.
 
-import { parseAnchor } from "./comment_anchor.js";
+import { parseAnchor, follow } from "./comment_anchor.js";
 
 /** @typedef {import("./comment_anchor.js").Anchor} Anchor */
 /** draft: saved, not sent until the user clicks Send; held: waiting for a blocked agent; sent: typed to the agent, awaiting hreview; pending: asked of claude -p. */
@@ -53,6 +53,15 @@ export const setSession = (threads, id, session) => edit(threads, id, (t) => ({ 
 
 /** @param {Thread[]} threads @param {string} id */
 export const removeThread = (threads, id) => threads.filter((t) => t.id !== id);
+
+/** The threads of `path` renumbered to where their lines are in `rows`; the same list when none moved. @param {Thread[]} threads @param {string} path @param {any[]} rows */
+export function followRows(threads, path, rows) {
+  const next = threads.map((t) => {
+    const anchor = t.path === path ? follow(t.anchor, rows) : t.anchor;
+    return anchor === t.anchor || JSON.stringify(anchor) === JSON.stringify(t.anchor) ? t : { ...t, anchor };
+  });
+  return next.every((t, i) => t === threads[i]) ? threads : next;
+}
 
 /** @param {Thread} t */
 export const lastOf = (t) => t.exchanges[t.exchanges.length - 1];

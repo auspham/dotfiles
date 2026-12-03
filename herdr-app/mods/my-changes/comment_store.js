@@ -1,7 +1,7 @@
 // The comment threads a Changes view shows. The side panel owns them (localStorage per folder, shared by every range); the review pane mirrors the panel's and sends it requests through shared state.
 
 import { shared, setShared } from "herdr";
-import { parseThreads, settleAfterReload, loadThreads, storeKey, newThread, addReply, editDraft, discardDraft, setResolved, removeThread, threadId, waiting, isDraft } from "./comment_threads.js";
+import { parseThreads, settleAfterReload, loadThreads, storeKey, newThread, addReply, editDraft, discardDraft, setResolved, removeThread, threadId, waiting, isDraft, followRows } from "./comment_threads.js";
 import { COMMENT_KEY, requestToApply } from "./comment_share.js";
 import { draftsOf } from "./comment_batch.js";
 
@@ -50,6 +50,13 @@ export class CommentStore {
 
   /** Unsent comments in every file of this view; the pane only has the count the panel published. */
   drafts() { return this.mirror ? this.mirrorDrafts : draftsOf(this.threads).length; }
+
+  /** In the panel: renumbers the threads of the file just loaded to where their lines are now, so the card, the list and the batch quote the current line. The pane's copies follow from the panel. @param {string} path @param {any[]} rows */
+  follow(path, rows) {
+    if (this.mirror || !this.key) return;
+    const next = followRows(this.threads, path, rows);
+    if (next !== this.threads) this.update(this.key, () => next);
+  }
 
   /** @param {string} path */
   forFile(path) { return this.threads.filter((t) => t.path === path); }

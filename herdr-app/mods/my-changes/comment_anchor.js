@@ -45,6 +45,14 @@ export function locate(anchor, rows) {
   return best === null ? null : { from: index[best], to: index[best + anchor.lines.length - 1] };
 }
 
+/** The anchor with the line numbers its lines have in `rows` now, so a label does not quote where they used to be. Unchanged when its text is gone. @param {Anchor} anchor @param {Row[]} rows @returns {Anchor} */
+export function follow(anchor, rows) {
+  const span = locate(anchor, rows);
+  if (!span) return anchor;
+  const now = rows.slice(span.from, span.to + 1).filter(isLine);
+  return { ...anchor, lines: anchor.lines.map((l, k) => ({ ...l, n: now[k]?.number ?? l.n })) };
+}
+
 /** The unified rows a split row draws. pairRows reuses the unified row objects, except a context row's left copy, so identity maps them back. */
 const sources = (row) => (row.kind === "pair" ? [row.left, row.right] : [row]).filter(Boolean);
 
