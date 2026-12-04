@@ -1,6 +1,7 @@
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, TextareaState, Input, Scrollbar, v_virtual_list, TextView, ScrollHandle, VirtualListScrollHandle } from "gpui-base";
 import { spaces, panes, focused, terminals, exec, readTextFile, watchFolder, theme, settings, nextCommand, layout, run, shared, setShared, home, openOverlay, closeOverlay, props } from "herdr";
+import { snapshotSha, sinceReview } from "./review_snapshot.js";
 import { langFor, highlightRows, hashLines, wrapTokens } from "./highlight.js";
 import { coordinatorNote } from "./coordinator.js";
 import { GuideSource } from "./guide_view.js";
@@ -39,8 +40,8 @@ const READ = ["--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "diff.a
 const MAX_ROWS = 5000;
 // Below this toolbar width the Open in Zed button shortens its label, so the buttons stay on one tidy row.
 const COMPACT_BAR = 440;
-// What the diff is taken against: HEAD (work), HEAD's parent (commit), or where the branch forked (branch).
-const RANGES = ["work", "commit", "branch"];
+// What the diff is taken against: HEAD (work), HEAD's parent (commit), where the branch forked (branch), or the snapshot saved by Done reviewing (review).
+const RANGES = ["work", "commit", "branch", "review"];
 const asRange = (value) => (RANGES.includes(value) ? value : "work");
 const TONES = { keyword: "ansi5", string: "ansi2", comment: "dim", number: "ansi3", constant: "ansi3", function: "ansi4", type: "ansi6", property: "ansi4" };
 const tone = (t, c) => (c ? t[TONES[c]] : null) ?? t.foreground;
@@ -202,7 +203,7 @@ export default class Changes extends View {
     cx.timer.every(3000, (cx) => { if (this.root && (this.testsRunning() || this.chat.messages.some((m) => m.status === "pending") || this.comments.anyWaiting())) this.loadTests(cx); });
   }
 
-  // `herdr-app do my-changes.<command>`, and what a key binding can send: range:work, range:commit, range:branch, next, prev, mark, open:<path>
+  // `herdr-app do my-changes.<command>`, and what a key binding can send: range:work, range:commit, range:branch, range:review, next, prev, mark, open:<path>
   command(name, cx) {
     const [verb, arg] = [name.split(":")[0], name.includes(":") ? name.slice(name.indexOf(":") + 1) : ""];
     const order = this.fileOrder(), at = order.findIndex((f) => f.path === this.open);
@@ -255,8 +256,10 @@ export default class Changes extends View {
     return this.parent;
   }
 
-  marksKey() { return `reviewed:${this.root}:${this.range === "work" ? "work" : this.against}`; }
-  triageKey() { return `triage:${this.root}:${this.range === "work" ? "work" : this.against}`; }
+  // Since review's against changes with every edit, so its marks follow the snapshot instead.
+  rangeId() { return this.range === "work" ? "work" : this.range === "review" ? this.snapshot ?? this.against : this.against; }
+  marksKey() { return `reviewed:${this.root}:${this.rangeId()}`; }
+  triageKey() { return `triage:${this.root}:${this.rangeId()}`; }
   loadVerdicts() { try { this.verdicts = JSON.parse(this.read(this.triageKey()) ?? "{}") || {}; } catch { this.verdicts = {}; } }
   loadMarks() { try { this.marks = JSON.parse(this.read(this.marksKey()) ?? "{}") || {}; } catch { this.marks = {}; } }
   saveMarks() { this.write(this.marksKey(), JSON.stringify(this.marks)); }
@@ -869,7 +872,7 @@ export default class Changes extends View {
     const { cwd, on } = location(), context = key();
     if (refreshAction(this.loading?.context ?? null, context) === "wait" || this.busy) { this.pending = true; return; }
     if (context !== this.context) {
-      this.context = context; this.root = null; this.files = []; this.open = null; this.tests = null; this.base = null; this.baseAt = 0; this.parent = null; this.verdicts = {};
+      this.context = context; this.root = null; this.files = []; this.open = null; this.tests = null; this.base = null; this.baseAt = 0; this.parent = null; this.snapshot = null; this.verdicts = {};
       this.setLines([]); this.error = null; this.note = null; this.watched = null; this.closed = false; this.limited = false;
       // A load for the old folder may never settle; it stops counting and drops its result.
       this.loading = null; this.pending = false;
@@ -901,7 +904,9 @@ export default class Changes extends View {
         }
         const base = head.code === 0 ? await this.findBase(git, head.stdout.trim(), child) : null;
         const parent = head.code === 0 ? await this.findParent(git) : null;
-        const against = this.range === "branch" && base ? base.rev : this.range === "commit" && parent ? parent.rev : "HEAD";
+        this.snapshot = await snapshotSha(exec, root, on);
+        const since = this.range === "review" && this.snapshot && head.code === 0 ? await sinceReview(exec, root, on, this.snapshot) : null;
+        const against = since ?? (this.range === "branch" && base ? base.rev : this.range === "commit" && parent ? parent.rev : "HEAD");
         if (stale()) return;
         this.against = against;
         const stats = {};
@@ -923,7 +928,8 @@ export default class Changes extends View {
             const path = names[i + 1], letter = names[i][0];
             files.push({ path, status: letter === "D" ? "D" : letter === "A" ? "A" : letter === "U" ? "U" : "M", fresh: false, ...(stats[path] ?? { add: 0, del: 0 }) });
           }
-          for (const entry of entries) if (entry.startsWith("??")) files.push({ path: entry.slice(3), status: "A", fresh: true, add: 0, del: 0 });
+          // The since-review range already lists untracked files, diffed against the snapshot.
+          for (const entry of since ? [] : entries) if (entry.startsWith("??")) files.push({ path: entry.slice(3), status: "A", fresh: true, add: 0, del: 0 });
         } else {
           for (const entry of entries.slice(0, 1000)) {
             const xy = entry.slice(0, 2), path = entry.slice(3), fresh = xy === "??";
@@ -1193,6 +1199,8 @@ export default class Changes extends View {
           .tooltip(this.parent ? `Since the parent of HEAD: "${this.parent.subject}" plus uncommitted changes` : "HEAD has no parent commit"))
         .child(this.seg(t, "range-branch", this.base ? `Since ${this.base.name}` : "Since base", this.range === "branch", Boolean(this.base), (_e, cx) => this.setRange("branch", cx))
           .tooltip(this.base ? `The whole branch: every commit since it forked from ${this.base.name}, plus uncommitted changes` : "No base branch found"))
+        .child(this.seg(t, "range-review", "Since review", this.range === "review", Boolean(this.snapshot), (_e, cx) => this.setRange("review", cx))
+          .tooltip(this.snapshot ? "Everything that changed since you last clicked Done reviewing, untracked files included" : "Click Done reviewing to start"))
         .child(div().flex_1())
         .child(div().text_size(11).text_color(this.files.length && reviewedCount === this.files.length ? t.ansi2 : t.muted).child(`${reviewedCount}/${this.files.length} reviewed`)))
       .when(Boolean(this.tests && this.root), (e) => e.child(this.testsRow(t)))

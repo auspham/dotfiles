@@ -5,6 +5,7 @@ import { v_flex, h_flex } from "gpui-base";
 import { readTextFile, terminals, exec, run, notify } from "herdr";
 import { followedTerminal } from "./review_link.js";
 import { sentSuffix } from "./comment_batch.js";
+import { saveSnapshot } from "./review_snapshot.js";
 import { guidePath, parseGuide, headMoved, guideEntry, guideStats, canFinish, notifyTarget, shouldFinish, finishOutcome, deliveryAction, undeliveredToast, RETRY_MS } from "./guide.js";
 
 /** The guide in force for the Changes root, re-read when its file changes. */
@@ -38,13 +39,14 @@ export class GuideSource {
     if (!shouldFinish(labels, this.busy)) return;
     this.busy = true;
     // Sent before the jump below moves the panel to the coordinator's folder.
-    const batch = host.sendDrafts(cx), told = notifyTarget(labels);
+    const batch = host.sendDrafts(cx), told = notifyTarget(labels), { root, on } = host;
     const target = told && { ...told, text: told.text + sentSuffix(batch.toChild) };
     cx.spawn(async (cx) => {
       try {
         // A held batch goes out once the child is free; a failed one stops here, so the coordinator never waits for fixes that were not asked for.
         if (!batch.held && !(await batch.done)) { this.note = "Could not send your comments; not marked reviewed"; return; }
         const done = await exec("hc", ["label", this.address, "review=reviewed", "review_note=Reviewed by you"]).catch(() => null);
+        if (done?.code === 0 && root) await saveSnapshot(exec, root, on);
         const held = done?.code === 0 && target !== null && deliveryAction(coordStatus(target.coord), 0) === "wait";
         const sent = done?.code === 0 && target && !held ? await exec("hc", ["send", target.coord, target.text]).catch(() => null) : null;
         const out = finishOutcome(done?.code === 0, sent?.code === 0, target?.task ?? null, held);
