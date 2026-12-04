@@ -29,18 +29,18 @@ async function designFile(target) {
   return file;
 }
 
-/** Closes the coordinator's drawing pane if it is open, else opens its file right of the coordinator and shows that tab. */
+/** Closes the drawing pane of the focused tab if there is one, else opens the coordinator's drawing above the focused agent's pane. */
 export async function toggleDesign() {
   const target = currentTarget();
   if (!target) return toast("Focus a coordinator or one of its children");
-  const { own, drawing } = designPanes(target, panes());
+  const { own, drawing } = designPanes(focused(), panes());
   if (drawing) return run("pane.close", { pane: drawing.pane });
-  if (!own) return toast("That coordinator has no pane to draw beside");
+  if (!own) return toast("Focus an agent's terminal to draw beside it");
   try {
     const file = await designFile(target);
     if (!file) return toast("No place for that coordinator's drawing");
-    run("pane.split", { direction: "right", pane: own.pane, mod: "my-design", props: { file } });
-    run("tab.select", { id: own.tab });
+    await run("pane.split", { direction: "down", pane: own.pane, mod: "my-design", props: { file } });
+    await run("pane.swap", { pane: own.pane, direction: "down" });
   } catch (e) {
     notify({ title: "Could not open the drawing", body: String(e), level: "error" });
   }

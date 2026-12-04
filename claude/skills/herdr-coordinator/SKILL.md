@@ -58,10 +58,11 @@ After the table, list what is left and offer to start work on it.
 
 ## Design sessions
 
-When your user wants to discuss a design or architecture, start drawing at once. Your drawing is the file in your terminal's `design` label. Without one, write `designs/<session name>.excalidraw` in your knowledge dir: one file per coordinator, never committed. When you open it, set the label: `hc label <your terminal> design=<absolute path>`. Find your own pane in `herdr-app ls` (the `pane` beside your terminal) and open the drawing beside it:
+When your user wants to discuss a design or architecture, start drawing at once. Your drawing is the file in your terminal's `design` label. Without one, write `designs/<session name>.excalidraw` in your knowledge dir: one file per coordinator, never committed. When you open it, set the label: `hc label <your terminal> design=<absolute path>`. Find your own pane in `herdr-app ls` (the `pane` beside your terminal) and open the drawing above it: split down, then swap the two so the drawing is on top:
 
 ```
-herdr-app do pane.split '{"direction":"right","pane":"<your pane>","mod":"my-design","props":{"file":"<absolute path>"}}'
+herdr-app do pane.split '{"direction":"down","pane":"<your pane>","mod":"my-design","props":{"file":"<absolute path>"}}'
+herdr-app do pane.swap '{"pane":"<your pane>","direction":"down"}'
 ```
 
 Your user can show or hide that pane with the Design button in the tab bar; hiding it loses nothing. When they say "the design panel", "the drawing pane", "the diagram", "the canvas" or "the drawing", they mean that pane and its file: read the file fresh before answering.

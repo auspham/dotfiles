@@ -51,11 +51,11 @@ export function sessionName(texts, sessionId) {
 }
 
 /**
- * The coordinator's pane and the drawing pane in its tab, if any. A mod pane does not show its props,
- * so any my-design pane in the coordinator's tab counts as its drawing (one drawing per coordinator).
+ * The focused terminal's pane and the drawing pane in the focused tab, if any. A mod pane does not show its props,
+ * so any my-design pane in the tab counts as its drawing.
  */
-export function designPanes(target, panes) {
-  const own = target ? panes.find((p) => p.terminal === target.address) ?? null : null;
-  const drawing = own ? panes.find((p) => p.tab === own.tab && p.mod === "my-design") ?? null : null;
+export function designPanes(focused, panes) {
+  const own = focused?.terminal ? panes.find((p) => p.terminal === focused.terminal) ?? null : null;
+  const drawing = focused ? panes.find((p) => p.tab === focused.tab && p.mod === "my-design") ?? null : null;
   return { own, drawing };
 }

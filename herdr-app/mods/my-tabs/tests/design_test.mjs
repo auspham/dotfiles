@@ -35,11 +35,12 @@ assert.equal(sessionName(texts, "s1"), "a-pham-03", "the session name comes from
 assert.equal(sessionName(texts, "s2"), null, "an unknown session has no name");
 assert.equal(sessionName(texts, undefined), null, "a terminal without a session has no name");
 
-assert.deepEqual(designPanes(coord, drawn), { own: panes[0], drawing: drawn[3] }, "the drawing pane is the my-design pane in the coordinator's tab");
-assert.deepEqual(designPanes(coord, panes), { own: panes[0], drawing: null }, "without a my-design pane in its tab the drawing is closed");
-const elsewhere = [...panes, { pane: "d2", tab: "b", terminal: null, mod: "my-design" }];
-assert.equal(designPanes(coord, elsewhere).drawing, null, "a drawing in another tab is not the coordinator's");
-assert.deepEqual(designPanes(null, drawn), { own: null, drawing: null }, "no target has no panes");
+const inTab = (terminal, tab) => ({ terminal, tab });
+assert.deepEqual(designPanes(inTab("t1", "a"), drawn), { own: panes[0], drawing: drawn[3] }, "the drawing pane is the my-design pane in the focused tab");
+assert.deepEqual(designPanes(inTab("t1", "a"), panes), { own: panes[0], drawing: null }, "without a my-design pane in the tab the drawing is closed");
+assert.deepEqual(designPanes(inTab("t2", "b"), drawn), { own: panes[1], drawing: null }, "a child's tab has no drawing while the coordinator's tab has one");
+assert.equal(designPanes(inTab(null, "a"), drawn).own, null, "a focused drawing pane has no agent pane of its own");
+assert.deepEqual(designPanes(null, drawn), { own: null, drawing: null }, "nothing focused has no panes");
 
 const scene = JSON.parse(EMPTY_SCENE);
 assert.deepEqual([scene.type, scene.elements, scene.appState.viewBackgroundColor], ["excalidraw", [], "#ffffff"], "a new drawing is an empty Excalidraw scene");

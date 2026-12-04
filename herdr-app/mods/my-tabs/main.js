@@ -1,8 +1,8 @@
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
-import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings } from "herdr";
+import { spaces, panes, focused, run, openOverlay, theme, window, shared, layout, settings } from "herdr";
 import { designPanes } from "./design.js";
-import { currentTarget, toggleDesign } from "./design_toggle.js";
+import { toggleDesign } from "./design_toggle.js";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -144,7 +144,7 @@ export default class Tabs extends View {
         else { run("layout.select", { stack: "panel-body", child: id }); run("layout.show", { id: "panel" }); }
       });
     };
-    const designOpen = Boolean(designPanes(currentTarget(), panes()).drawing);
+    const designOpen = Boolean(designPanes(focused(), panes()).drawing);
     return h_flex().size_full().min_w(0).px(10).pl(lightsPadding).gap(3).items_center().bg(t.chrome).border_b(1).border_color(t.border)
       .on_mouse_up("left", () => { this.pressed = null; })
       .on_scroll_wheel(e => this.wheel(e))
