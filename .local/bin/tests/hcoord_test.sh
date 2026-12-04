@@ -147,6 +147,18 @@ printf 'high%snope.txt%swhy\n' "$tab" "$tab" | run handoff shipped 2>/dev/null &
 printf 'high a.txt no tabs\n' | run handoff shipped 2>/dev/null && fail "a bad guide line writes nothing: malformed"
 [ "$(cat "$guide")" = "$before" ] && [ ! -e "$guide.tmp" ] || fail "a bad guide line writes nothing"
 run review shipped yours && [ "$(jq -r '.labels.review' "$fx/$ship_t.json")" = yours ] || fail "review accepts yours"
+[ "$(jq -r 'has("sinceReview")' "$guide")" = false ] || fail "a guide without a review snapshot says nothing about changes since a review"
+"$bin/hc" label "$ship_t" "review_snapshot=$(git -C "$ship" rev-parse HEAD~1)"
+out=$(printf 'high%sa.txt%swhy\n' "$tab" "$tab" | run handoff shipped --summary "done")
+[ "$out" = "Changed since your last review: 3 files: a.txt, bin.dat, new.txt" ] || fail "handoff prints what changed since the snapshot"
+[ "$(jq -r '.sinceReview.files | join(" ")' "$guide")" = "a.txt bin.dat new.txt" ] && [ "$(jq -r '.sinceReview.snapshot' "$guide")" = "$(git -C "$ship" rev-parse HEAD~1)" ] || fail "the guide lists the files changed since the snapshot"
+[ "$(jq -r '.summary' "$guide")" = "done"$'\n'"$out" ] || fail "the summary ends with the changed-since line"
+"$bin/hc" label "$ship_t" "review_snapshot=$(git -C "$ship" rev-parse HEAD)"
+out=$(printf 'high%sa.txt%swhy\n' "$tab" "$tab" | run handoff shipped)
+[ "$out" = "Nothing changed since your last review" ] && [ "$(jq -r '.sinceReview.files | length' "$guide")" = 0 ] || fail "handoff says so when nothing changed since the snapshot"
+"$bin/hc" label "$ship_t" "review_snapshot=0123456789012345678901234567890123456789"
+out=$(printf 'high%sa.txt%swhy\n' "$tab" "$tab" | run handoff shipped)
+[ -z "$out" ] && [ "$(jq -r 'has("sinceReview")' "$guide")" = false ] || fail "a snapshot missing from the worktree changes nothing"
 run kill shipped --worktree >/dev/null
 
 # A new coordinator takes over children left by a dead one.
