@@ -32,17 +32,17 @@ export async function snapshotSha(exec, root, on) {
   return r?.code === 0 && r.stdout.trim() ? r.stdout.trim() : null;
 }
 
-/** Saves the worktree as it is now as its snapshot, replacing the last one; true when it was saved. @param {Exec} exec @param {string} root @param {string | null} on @returns {Promise<boolean>} */
+/** Saves the worktree as it is now as its snapshot, replacing the last one; its sha, or null when it could not be saved. @param {Exec} exec @param {string} root @param {string | null} on @returns {Promise<string | null>} */
 export async function saveSnapshot(exec, root, on) {
   const tree = await worktreeTree(exec, root, on);
-  if (!tree) return false;
+  if (!tree) return null;
   const git = (args) => exec("git", args, { cwd: root, on });
   const head = await git(["rev-parse", "--verify", "-q", "HEAD"]).catch(() => null);
   const parent = head?.code === 0 ? ["-p", head.stdout.trim()] : [];
   const commit = await git(["-c", "user.name=herdr", "-c", "user.email=herdr@localhost", "commit-tree", tree, ...parent, "-m", "herdr review snapshot"]).catch(() => null);
-  if (commit?.code !== 0) return false;
+  if (commit?.code !== 0) return null;
   const saved = await git(["update-ref", snapshotRef(root), commit.stdout.trim()]).catch(() => null);
-  return saved?.code === 0;
+  return saved?.code === 0 ? commit.stdout.trim() : null;
 }
 
 /** What "Since review" diffs against: the snapshot up to the worktree's current tree, so git diff lists untracked files too. Null when the tree cannot be built. @param {Exec} exec @param {string} root @param {string | null} on @param {string} snapshot @returns {Promise<string | null>} */
