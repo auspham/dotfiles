@@ -3,10 +3,10 @@ import { v_flex, h_flex, InputState, TextareaState, Input, Scrollbar, v_virtual_
 import { spaces, panes, focused, terminals, exec, readTextFile, watchFolder, theme, settings, nextCommand, layout, run, shared, setShared, home, openOverlay, closeOverlay, props } from "herdr";
 import { snapshotSha, sinceReview } from "./review_snapshot.js";
 import { langFor, highlightRows, hashLines, wrapTokens } from "./highlight.js";
-import { coordinatorNote } from "./coordinator.js";
+import { coordinatorNote, childrenLink } from "./coordinator.js";
 import { GuideSource } from "./guide_view.js";
 import { guideBase } from "./guide.js";
-import { childBase } from "./children.js";
+import { childBase, coordinatorListShown } from "./children.js";
 import { findFork } from "./base.js";
 import { LEVELS, LEVEL_LABEL, VERDICT_SCHEMA, pathFlags, diffFlags, isTest, isCode, testsChangedCode, levelOf, riskGroups, splitDiff, triagePrompt } from "./triage.js";
 import { followFocus } from "./review_pane.js";
@@ -33,7 +33,14 @@ function location() {
   lastLocation = followFocus(pane, { cwd: pane?.cwd || f?.cwd || space?.folder, on }, lastLocation);
   return lastLocation;
 }
-const key = () => JSON.stringify(location());
+// The coordinator whose folder changes the user asked for; moving focus to another terminal clears it.
+let folderFor = null;
+function listing() {
+  const address = followedTerminal();
+  if (folderFor !== address) folderFor = null;
+  return !isReviewPane() && coordinatorListShown(terminals(), address, folderFor);
+}
+const key = () => JSON.stringify({ ...location(), list: listing() });
 // Reads write nothing under .git (no index refresh or lock, no fsmonitor cookie):
 // the folder watch would see it, and every refresh would start the next one.
 const READ = ["--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "diff.autoRefreshIndex=false"];
@@ -868,8 +875,10 @@ export default class Changes extends View {
     });
   }
 
+  showFolder(on, cx) { folderFor = on ? followedTerminal() : null; this.refresh(cx); cx.notify(); }
+
   refresh(cx) {
-    const { cwd, on } = location(), context = key();
+    const { cwd, on } = location(), context = key(), list = listing();
     if (refreshAction(this.loading?.context ?? null, context) === "wait" || this.busy) { this.pending = true; return; }
     if (context !== this.context) {
       this.context = context; this.root = null; this.files = []; this.open = null; this.tests = null; this.base = null; this.baseAt = 0; this.parent = null; this.snapshot = null; this.verdicts = {};
@@ -877,7 +886,7 @@ export default class Changes extends View {
       // A load for the old folder may never settle; it stops counting and drops its result.
       this.loading = null; this.pending = false;
     }
-    if (!cwd) return;
+    if (!cwd || list) return;
     // An object per load, so a superseded load cannot clear the flag or write over the load that replaced it.
     const load = { context }, stale = () => key() !== context || this.loading !== load;
     this.loading = load;
@@ -1181,6 +1190,7 @@ export default class Changes extends View {
       })
       .child(h_flex().h(42).flex_none().px(14).gap(8).items_center().border_b(1).border_color(t.border)
         .child(div().font_semibold().child("Changes"))
+        .when(folderFor !== null, (e) => e.child(childrenLink(t, () => this.showFolder(false, cx))))
         .child(div().px(5).py(1).rounded(4).border_1().border_color(t.border).text_size(10).text_color(t.muted).child(`${this.files.length} files`))
         .child(div().id("view-toggle").px(6).h(20).flex().items_center().rounded(5).bg(t.raised).text_size(11).text_color(t.muted).cursor_pointer()
           .hover((h) => h.bg(t.hover).text_color(t.foreground)).tooltip({ tree: "Folder tree. Click for a flat list", list: "Flat list. Click to sort by risk", risk: "By risk. Click for the folder tree" }[this.view])
@@ -1210,7 +1220,7 @@ export default class Changes extends View {
         .when(this.listH > 0, (e) => e.flex_none().h(clamp(this.listH, 44, Math.max(44, this.drawn(this.panelH) - 200))))
         .when(!this.listH, (e) => e.flex_1().max_h(listFit))
         .on_size_change((size, cx) => { if (Math.abs(size.height - this.listSeen) > 1) { this.listSeen = size.height; cx.notify(); } })
-        .child(v_flex().id("changes-list").absolute().inset_0().overflow_y_scroll().p(6).children(listRows.map((row) => this.listRow(row, t))).when(!this.files.length, (e) => e.child(coordinatorNote(t, terminals(), followedTerminal()) ?? div().p(8).text_color(t.dim).child(this.error || (this.loading ? "Loading changes…" : this.root ? (this.range === "work" ? "No uncommitted changes" : "No changes") : "No folder")))))
+        .child(v_flex().id("changes-list").absolute().inset_0().overflow_y_scroll().p(6).children(listRows.map((row) => this.listRow(row, t))).when(!this.files.length, (e) => e.child((listing() ? coordinatorNote(t, terminals(), followedTerminal(), () => this.showFolder(true, cx)) : null) ?? div().p(8).text_color(t.dim).child(this.error || (this.loading ? "Loading changes…" : this.root ? (this.range === "work" ? "No uncommitted changes" : "No changes") : "No folder")))))
         .child(Scrollbar.vertical("changes-list").absolute().inset_0()))
       .child(div().id("list-handle").w_full().h(7).flex_none().flex().items_center().cursor_row_resize().hover((h) => h.bg(t.hover))
         .tooltip("Drag to resize the file list; double-click to fit it to the files")

@@ -26,3 +26,8 @@ export function childBase(terminal, root) {
   if (terminal?.labels?.role !== "child" || typeof base !== "string" || !base || base.startsWith("-")) return null;
   return cwd === root || cwd.startsWith(`${root}/`) ? base : null;
 }
+
+/** Whether the Changes tab lists a coordinator's children instead of its folder's diff: the focused terminal is a coordinator and the user has not asked for its folder. Pure. @param {{ address: string, labels?: Record<string, string> }[]} all @param {string | null} address the focused terminal @param {string | null} folderFor the coordinator whose folder the user asked to see @returns {boolean} */
+export function coordinatorListShown(all, address, folderFor) {
+  return all.find((t) => t.address === address)?.labels?.role === "coordinator" && folderFor !== address;
+}

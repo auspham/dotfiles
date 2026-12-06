@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { childrenOf, reviewQueue, childBase } from "../children.js";
+import { childrenOf, reviewQueue, childBase, coordinatorListShown } from "../children.js";
 
 const terminal = (address, labels) => ({ address, labels });
 const all = [
@@ -31,3 +31,10 @@ assert.equal(childBase(child({ role: "child", base: "--output=/tmp/x" }), "/w/ch
 assert.equal(childBase(undefined, "/w/child"), null, "no focused terminal is no child");
 
 console.log("my-changes children: all checks passed");
+
+assert.equal(coordinatorListShown(all, "t1", null), true, "a coordinator's Changes tab lists its children by default");
+assert.equal(coordinatorListShown(all, "t1", "t1"), false, "a coordinator whose folder the user asked for shows the folder changes");
+assert.equal(coordinatorListShown(all, "t1", "t9"), true, "a folder asked for on another terminal does not carry over");
+assert.equal(coordinatorListShown(all, "t2", null), false, "a child shows its own changes");
+assert.equal(coordinatorListShown(all, "t4", null), false, "an ordinary agent shows its changes");
+assert.equal(coordinatorListShown(all, null, null), false, "no focused terminal shows the folder");
