@@ -6,6 +6,7 @@
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { run, props, closeOverlay, openOverlay, theme, keys, terminals, spaces, panes, exec } from "herdr";
+import { stoppedIn, resumeLabel, resumeLine } from "./stopped.js";
 
 // Where a space is now: its first terminal's live folder, else where it was made.
 function place(s) {
@@ -66,14 +67,17 @@ function items(p, git, armed) {
         ["New tab", "tab.new", { space: tg.space }],
         ["Close", "tab.close", { id: tg.id }],
       ];
-    case "space":
+    case "space": {
+      const stopped = stoppedIn(terminals(), tg.id);
       return [
         ["Rename", "space.rename", { id: tg.id }],
+        ...(stopped.length ? [[resumeLabel(stopped.length), "resume", { stopped }]] : []),
         ...(git ? [["New worktree", "worktree", { space: tg.id, action: "new" }], ["Open worktree", "worktree", { space: tg.id, action: "open" }]] : []),
         ...(git === "linked" ? [["Remove worktree", "worktree", { space: tg.id, action: "remove" }]] : []),
         p.archived ? ["Resume", `my-spaces.resume:${tg.id}`, {}] : ["Archive", `my-spaces.archive:${tg.id}`, {}],
         ["Close", "space.close", { id: tg.id }],
       ];
+    }
     default:
       return [
         ["New space", "space.new", {}],
@@ -126,6 +130,7 @@ export default class Menu extends View {
     }
     closeOverlay(props()?.overlay);
     if (it[1] === "worktree") openOverlay({ mod: "worktree", kind: "dialog", ...(it[2].action === "open" ? { width: 560, height: 480 } : { width: 440, height: 260 }), props: it[2] });
+    else if (it[1] === "resume") for (const s of it[2].stopped) exec("hc", ["send", s.address, resumeLine(s)]).catch(() => null);
     else run(it[1], it[2]);
   }
 
