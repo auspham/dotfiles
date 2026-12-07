@@ -5,6 +5,7 @@ import { blockClick } from "./comment_layout.js";
 import { actionAt, PX } from "./comment_card.js";
 import { lastOf, isDraft } from "./comment_threads.js";
 import { inlineMode, writeMode } from "./comment_bar.js";
+import { copyText, copyHit } from "./copy_lines.js";
 
 /** editing: the thread's queued comment is in the input, through Edit. */
 /** @typedef {{ mode: "new", anchor: import("./comment_anchor.js").Anchor } | { mode: "thread", id: string, editing?: boolean }} Composer */
@@ -23,6 +24,12 @@ export function openComposer(host, cx) {
   setInput(host, ""); host.commentInput.focus(); cx.notify();
 }
 
+/** Copies the picked lines' code to the clipboard. @param {any} host the Changes view @param {any} cx */
+export function copySelection(host, cx) {
+  if (!host.sel) return;
+  cx.write_to_clipboard(copyText(host.rowsNow(), host.sel, host.mode === "split"));
+}
+
 /** @param {any} host @param {any} cx */
 export function closeComposer(host, cx) { host.composer = null; setInput(host, ""); host.handle.focus(); cx.notify(); }
 
@@ -33,7 +40,12 @@ export const pickClosesComposer = (composer, text) => composer?.mode === "thread
 export function clickBlock(host, key, cx, secondary = false) {
   const hit = blockClick(key);
   if (!hit) return false;
-  if (hit.op === "add") { openComposer(host, cx); return true; }
+  if (hit.op === "add") {
+    const x = host.pressX, onCopy = typeof x === "number" && copyHit(x - PX.left, host.commentCache?.cardW ?? 0);
+    host.pressX = null;
+    if (onCopy) copySelection(host, cx); else openComposer(host, cx);
+    return true;
+  }
   if (hit.op === "fold") { host.comments.toggle(hit.id); cx.notify(); return true; }
   if (hit.op === "resolve" && !secondary) { act(host, "resolve", hit.id, cx); return true; }
   if (hit.op === "actions") { if (!secondary) clickActions(host, hit.id, cx); return true; }

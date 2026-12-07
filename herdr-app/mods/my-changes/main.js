@@ -1,6 +1,6 @@
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, TextareaState, Input, Scrollbar, v_virtual_list, TextView, ScrollHandle, VirtualListScrollHandle } from "gpui-base";
-import { spaces, panes, focused, terminals, exec, readTextFile, watchFolder, theme, settings, nextCommand, layout, run, shared, setShared, home, openOverlay, closeOverlay, props } from "herdr";
+import { spaces, panes, focused, terminals, exec, readTextFile, watchFolder, theme, settings, nextCommand, layout, run, shared, setShared, home, openOverlay, closeOverlay, props, window as appWindow } from "herdr";
 import { snapshotSha, sinceReview } from "./review_snapshot.js";
 import { langFor, highlightRows, hashLines, wrapTokens } from "./highlight.js";
 import { coordinatorNote, childrenLink } from "./coordinator.js";
@@ -19,7 +19,8 @@ import { applyChatReplies, chatListening, settleChat } from "./ask_agent.js";
 import { listening } from "./comment_replies.js";
 import { commentLayout, blockView } from "./comment_view.js";
 import { drawnPx } from "./comment_layout.js";
-import { openComposer, closeComposer, clickBlock, submitComposer, pickClosesComposer } from "./comment_actions.js";
+import { openComposer, closeComposer, clickBlock, submitComposer, pickClosesComposer, copySelection } from "./comment_actions.js";
+import { isCopyKey } from "./copy_lines.js";
 import { composerBar } from "./comment_bar_view.js";
 import { listShown } from "./comment_list.js";
 import { refreshAction } from "./load_gate.js";
@@ -388,9 +389,10 @@ export default class Changes extends View {
     const index = Number(/(\d+)$/.exec(key)?.[1] ?? -1), row = this.rowsNow()[index];
     if (!row || row.kind === "@" || row.kind === "") return;
     if (pickClosesComposer(this.composer, this.commentInput.value())) closeComposer(this, cx);
-    if (extend && this.sel) this.sel = { from: this.sel.from, to: index };
+    const side = this.mode === "split" && this.pressX >= (this.leftW ?? 0) ? "right" : "left";
+    if (extend && this.sel) this.sel = { ...this.sel, to: index };
     else if (!extend && this.sel && this.sel.from === index && this.sel.to === index) this.sel = null;
-    else this.sel = { from: index, to: index };
+    else this.sel = { from: index, to: index, side };
     cx.notify();
   }
 
@@ -1179,6 +1181,7 @@ export default class Changes extends View {
     const reviewedCount = this.files.filter((f) => this.reviewed(f)).length;
     return v_flex().id("changes").relative().size_full().min_h(0).rounded(10).overflow_hidden().bg(t.background).border_1().border_color(this.holds() ? t.accent : t.border).text_color(t.foreground).text_size(13).track_focus(this.handle)
       .on_key_down((e, cx) => {
+        if (this.sel && isCopyKey(e, appWindow()?.platform === "macos", this.typing || this.asking)) { copySelection(this, cx); cx.stop_propagation(); return; }
         if (e.key === "c" && !this.typing && !this.asking && !e.modifiers.control && !e.modifiers.alt && this.sel) { openComposer(this, cx); cx.stop_propagation(); return; }
         if (e.key === "o" && !this.typing && !this.asking && !e.modifiers.control && !e.modifiers.alt && !e.modifiers.shift && this.open) { this.openInEditor(cx); cx.stop_propagation(); return; }
         if (e.key === "tab" && !this.typing && !this.asking && !e.modifiers.control && !e.modifiers.alt && !e.modifiers.shift) { this.question.focus(); cx.stop_propagation(); cx.notify(); return; }

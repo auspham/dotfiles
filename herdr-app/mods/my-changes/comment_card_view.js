@@ -6,6 +6,7 @@ import { PX, BTN, postHeight, textHeight, editorHeight, ago } from "./comment_ca
 import { SIZES } from "./comment_rows.js";
 import { queueLabel } from "./comment_bar.js";
 import { COMMENT_FONT, BODY_PX } from "./comment_font.js";
+import { COPY_W } from "./copy_lines.js";
 
 /** @typedef {import("./comment_card.js").Card} Card */
 /** @typedef {import("./comment_card.js").Post} Post */
@@ -89,6 +90,7 @@ export function cardView(c, t, { now, open, part, last, folded, input }) {
   return side.child(part === "actions" ? editActions(t, c) : actionView(t, "Resolve"));
 }
 
-/** The Comment row under a selection, as a small accent card. @param {object} t */
-export const addView = (t) => div().size_full().px(PX.padX).flex().items_center().rounded(6).border_1().border_color(t.accent + "66").bg(t.accent + "14")
-  .font_family(SANS).text_size(13).text_color(t.accent).child("+ Comment on these lines (c)");
+/** The Comment row under a selection, as a small accent card, with a Copy chip at its right end that the list's click finds by x. @param {object} t */
+export const addView = (t) => h_flex().size_full().px(PX.padX).items_center().rounded(6).border_1().border_color(t.accent + "66").bg(t.accent + "14")
+  .font_family(SANS).text_size(13).text_color(t.accent).child(div().flex_1().child("+ Comment on these lines (c)"))
+  .child(div().w(COPY_W).h_full().flex().flex_none().items_center().justify_end().text_color(t.muted).child("Copy"));
