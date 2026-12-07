@@ -170,7 +170,11 @@ img() { chafa -f sixels "$@"; }
 # herdr-core brings a lost terminal (reboot, core restart) back as a fresh shell with its labels.
 # If Claude was cut off there, resume it from the first precmd. A zle line-init hook would stop
 # p10k's instant prompt from showing the cursor it hid, so every herdr terminal had no cursor.
+# At boot this can run while p10k's instant prompt still captures output. Claude then sees no tty,
+# runs as print mode and exits, so wait for a real terminal. The label stays until a deliberate quit
+# clears it (claude/hooks/herdr-session-end.sh), so a failed resume can be retried.
 _herdr_resume_precmd() {
+  [[ -t 0 && -t 1 ]] || return
   add-zsh-hook -d precmd _herdr_resume_precmd
   (( $+commands[hc] && $+commands[jq] && $+commands[claude] )) || return
   local info session
@@ -178,7 +182,6 @@ _herdr_resume_precmd() {
   [[ $(jq -r .pid <<<"$info") == $$ ]] || return
   session=$(jq -r '.labels["claude.session"] // empty' <<<"$info")
   [[ -n $session ]] || return
-  hc label "$HC_TERMINAL_ID" claude.session= >/dev/null 2>&1
   print -s "claude --resume $session"
   claude --resume "$session"
 }
