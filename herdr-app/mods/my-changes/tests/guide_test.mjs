@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { validateGuide, parseGuide, guideBase, guideEntry, guideStats, canFinish, headMoved, guidePath, notifyTarget, shouldFinish, finishOutcome, deliveryAction, undeliveredToast, HOLD_MS, CHANGED, NOT_IN_GUIDE } from "../guide.js";
+import { validateGuide, parseGuide, guideBase, guideEntry, guideStats, sinceStats, canFinish, headMoved, guidePath, notifyTarget, shouldFinish, finishOutcome, deliveryAction, undeliveredToast, HOLD_MS, CHANGED, NOT_IN_GUIDE } from "../guide.js";
 import { levelOf } from "../triage.js";
 
 const HEAD = "a".repeat(40);
@@ -45,6 +45,10 @@ assert.deepEqual(guideStats([{ level: raised, reviewed: false }, { level: raised
 assert.equal(canFinish({ needYou: 2, done: 1 }), false, "Done reviewing is enabled only when every Look closely file is reviewed");
 assert.equal(canFinish({ needYou: 2, done: 2 }), true);
 assert.equal(canFinish({ needYou: 0, done: 0 }), true, "with nothing to look closely at, Done reviewing is enabled");
+assert.equal(canFinish(sinceStats([true, false])), false, "since the review, Done reviewing waits while a listed file is unreviewed");
+assert.equal(canFinish(sinceStats([true, true])), true, "since the review, Done reviewing is ready once every listed file is reviewed");
+assert.equal(canFinish(sinceStats([])), true, "since the review with no files listed, nothing changed so Done reviewing is ready");
+assert.deepEqual([sinceStats([true, false, true]).done, sinceStats([true, false, true]).needYou], [2, 3], "since the review, the count is reviewed over listed files");
 assert.equal(guidePath({ review: "reviewed", guide: "/g.json" }), "/g.json", "a reviewed child keeps its banner so it can show the Reviewed mark");
 
 const labels = { coord: "t2b", task: "login" };

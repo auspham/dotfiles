@@ -73,6 +73,9 @@ export function guideStats(items) {
   };
 }
 
+/** Banner counts for the Since review range: how many listed files are ticked. With none listed nothing changed since the review, so canFinish holds. @param {boolean[]} reviewed one flag per listed file @returns {{ needYou: number, normal: number, skim: number, done: number, since: true }} */
+export const sinceStats = (reviewed) => ({ needYou: reviewed.length, normal: 0, skim: 0, done: reviewed.filter(Boolean).length, since: true });
+
 /** Whether the user may tell the coordinator the review is done: every Look closely file is ticked. @param {{ needYou: number, done: number }} stats @returns {boolean} */
 export const canFinish = (stats) => stats.done === stats.needYou;
 

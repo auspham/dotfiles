@@ -6,7 +6,7 @@ import { readTextFile, terminals, exec, run, notify } from "herdr";
 import { followedTerminal } from "./review_link.js";
 import { sentSuffix } from "./comment_batch.js";
 import { saveSnapshot } from "./review_snapshot.js";
-import { guidePath, parseGuide, headMoved, guideEntry, guideStats, canFinish, notifyTarget, shouldFinish, finishOutcome, deliveryAction, undeliveredToast, RETRY_MS } from "./guide.js";
+import { guidePath, parseGuide, headMoved, guideEntry, guideStats, sinceStats, canFinish, notifyTarget, shouldFinish, finishOutcome, deliveryAction, undeliveredToast, RETRY_MS } from "./guide.js";
 
 /** The guide in force for the Changes root, re-read when its file changes. */
 export class GuideSource {
@@ -29,8 +29,8 @@ export class GuideSource {
   /** The banner for the Changes view `host`, or null without a guide. @param {object} t theme @param {any} host the Changes view */
   bar(t, host) {
     const reviewed = terminals().find((x) => x.address === this.address)?.labels?.review === "reviewed";
-    const branch = host.range === "branch", items = branch ? host.files.map((f) => ({ level: host.levelFor(f), reviewed: host.reviewed(f) })) : [];
-    return guideBanner(t, this.guide, branch ? guideStats(items) : null, { label: `Show since ${host.base?.name ?? "base"}`, run: (_e, cx) => host.setRange("branch", cx) }, { note: this.note, busy: this.busy, reviewed, run: (_e, cx) => this.finish(host, cx), queued: host.comments.drafts() });
+    const stats = host.range === "branch" ? guideStats(host.files.map((f) => ({ level: host.levelFor(f), reviewed: host.reviewed(f) }))) : host.range === "review" ? sinceStats(host.files.map((f) => host.reviewed(f))) : null;
+    return guideBanner(t, this.guide, stats, { label: `Show since ${host.base?.name ?? "base"}`, run: (_e, cx) => host.setRange("branch", cx) }, { note: this.note, busy: this.busy, reviewed, run: (_e, cx) => this.finish(host, cx), queued: host.comments.drafts() });
   }
 
   /** Sends the unsent comments, marks the focused child reviewed and tells its coordinator, then takes the user back to that coordinator with a toast. @param {any} host the Changes view @param {any} cx */
@@ -80,16 +80,17 @@ async function deliverWhenFree(cx, target) {
   if (sent?.code !== 0) notify(undeliveredToast(target.task));
 }
 
-/** The banner, or null without a guide. @param {object} t theme @param {import("./guide.js").Guide | null} guide @param {ReturnType<typeof guideStats> | null} stats null outside the branch range, where counts mean nothing @param {{ label: string, run: Function }} onShow the Show-since button @param {{ note: string, busy: boolean, reviewed: boolean, run: Function, queued: number }} onDone the Done reviewing button, its failure note, whether a finish is in flight, whether the child is already reviewed, and how many comments it sends first */
+/** The banner, or null without a guide. @param {object} t theme @param {import("./guide.js").Guide | null} guide @param {(ReturnType<typeof guideStats> & { since?: true }) | null} stats null outside the branch and Since review ranges, where counts mean nothing @param {{ label: string, run: Function }} onShow the Show-since button @param {{ note: string, busy: boolean, reviewed: boolean, run: Function, queued: number }} onDone the Done reviewing button, its failure note, whether a finish is in flight, whether the child is already reviewed, and how many comments it sends first */
 export function guideBanner(t, guide, stats, onShow, onDone) {
   if (!guide) return null;
-  const counts = stats ? `${stats.needYou} need you, ${stats.normal} normal, ${stats.skim} skim` : "";
+  const counts = stats && !stats.since ? `${stats.needYou} need you, ${stats.normal} normal, ${stats.skim} skim` : "";
   return v_flex().id("guide-banner").flex_none().px(12).py(6).gap(3).border_b(1).border_color(t.border).text_size(11.5)
     .child(div().text_color(t.foreground).child(`Coordinator's review: ${guide.summary || guide.name}`))
     .child(h_flex().gap(8).items_center().flex_wrap()
-      .when(Boolean(stats), (e) => e.child(div().text_color(t.muted).child(counts)).child(div().text_color(stats.done === stats.needYou ? t.ansi2 : t.blocked).child(`${stats.done}/${stats.needYou} need-you reviewed`)).child(doneButton(t, stats, onDone)).when(Boolean(onDone.note), (r) => r.child(div().text_color(t.blocked).child(onDone.note))))
-      .when(!stats, (e) => e.child(div().id("guide-show").px(8).h(22).flex().items_center().rounded(5).bg(t.raised).text_color(t.foreground).cursor_pointer()
-        .hover((h) => h.bg(t.hover)).on_click(onShow.run).child(onShow.label)).when(onDone.reviewed, (r) => r.child(reviewedMark(t))))
+      .when(Boolean(stats), (e) => e.when(Boolean(counts), (c) => c.child(div().text_color(t.muted).child(counts))).child(div().text_color(stats.done === stats.needYou ? t.ansi2 : t.blocked).child(`${stats.done}/${stats.needYou} ${stats.since ? "" : "need-you "}reviewed`)).child(doneButton(t, stats, onDone)).when(Boolean(onDone.note), (r) => r.child(div().text_color(t.blocked).child(onDone.note))))
+      .when(!stats || stats.since, (e) => e.child(div().id("guide-show").px(8).h(22).flex().items_center().rounded(5).bg(t.raised).text_color(t.foreground).cursor_pointer()
+        .hover((h) => h.bg(t.hover)).on_click(onShow.run).child(onShow.label)))
+      .when(!stats && onDone.reviewed, (e) => e.child(reviewedMark(t)))
       .when(onDone.queued > 0, (e) => e.child(div().id("guide-queued").text_color(t.ansi3).tooltip("Send all is in the comment bar under the diff; Done reviewing sends them too").child(`${onDone.queued} queued`))));
 }
 
@@ -103,5 +104,5 @@ function doneButton(t, stats, onDone) {
   if (ready && onDone.busy) return b.text_color(t.dim);
   return ready
     ? b.text_color(t.foreground).cursor_pointer().hover((h) => h.bg(t.hover)).on_click(onDone.run)
-    : b.text_color(t.dim).tooltip(`Tick every Look closely file first (${stats.done}/${stats.needYou})`);
+    : b.text_color(t.dim).tooltip(`Tick every ${stats.since ? "listed" : "Look closely"} file first (${stats.done}/${stats.needYou})`);
 }
