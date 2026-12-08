@@ -1,7 +1,7 @@
 // Agents in grouped or priority views; parents take their most urgent sub-agent's place.
 
 import { View, div, image, svg } from "gpui-kit";
-import { v_flex, h_flex } from "gpui-base";
+import { v_flex, h_flex, ScrollHandle } from "gpui-base";
 import { agents, appHome, readTextFile, nextCommand, terminals, panes, focused, spaces, run, exec, notify, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout } from "herdr";
 
 import { ARCHIVE_FILE, parseArchived, splitArchived } from "./archive.js";
@@ -90,6 +90,8 @@ export default class Agents extends View {
   init(_props, cx) {
     if (props()?.sortMenu) return;
     this.handle = cx.focus_handle();
+    this.scroll = ScrollHandle.new();
+    this.reveal = false;
     this.hadFocus = false;
     cx.timer.every(200, (cx) => { const on = this.holds(); if (on !== this.hadFocus) { this.hadFocus = on; cx.notify(); } });
     cx.spawn(async (cx) => {
@@ -358,9 +360,11 @@ export default class Agents extends View {
     list = [...pinned, ...rest];
     setAgentOrder(list.map((a) => a.address));
 
+    const owner = new Map();
     const withKids = (a, i) => {
       const subs = collapsed ? [] : this.tree(all, a.address);
       const r = row(a, i, subs);
+      owner.set(r, a.address);
       if (this.folded.has(a.address)) return [r];
       return [r, ...subs.map((s) => this.subRow(t, { ...s, name: displayName(s.t, labels), lent: isLent(s.t) ? lentNote(s.t, all, labels) : null }, shown, byPriority))];
     };
@@ -375,9 +379,13 @@ export default class Agents extends View {
       const groups = [...members.map((a, idx) => withKids(a, idx)), ...extra.map((el) => [el])];
       return groups.flatMap((els, idx) => {
         const last = idx === groups.length - 1;
-        return els.map((el, n) => h_flex().w_full().flex_none().items_stretch()
-          .child(gutter(n === 0 ? (last ? "elbow" : "branch") : (last ? "blank" : "pass")))
-          .child(div().flex_1().min_w(0).child(el)));
+        return els.map((el, n) => {
+          const wrapped = h_flex().w_full().flex_none().items_stretch()
+            .child(gutter(n === 0 ? (last ? "elbow" : "branch") : (last ? "blank" : "pass")))
+            .child(div().flex_1().min_w(0).child(el));
+          if (owner.has(el)) owner.set(wrapped, owner.get(el));
+          return wrapped;
+        });
       });
     };
 
@@ -578,6 +586,12 @@ export default class Agents extends View {
       ? list.flatMap(withKids)
       : groups.flatMap((g) => [header(g), ...(asTree ? [summary(g)] : []), ...(this.folded.has(g.id) ? [] : asTree && g.id !== "pinned" ? treeRows(g.members) : g.members.flatMap(withKids))]);
 
+    if (this.reveal) {
+      this.reveal = false;
+      const at = rows.findIndex((el) => owner.get(el) === this.cur);
+      if (at >= 0) this.scroll.scroll_to_item(at);
+    }
+
     const byAddress = new Map(live.map((a) => [a.address, a]));
     const quiet = new Set(hidden.map((a) => a.address));
     const recent = this.recent.filter((e) => !quiet.has(e.addr));
@@ -612,7 +626,10 @@ export default class Agents extends View {
         const order = this.order ?? [];
         const at = order.indexOf(this.cur);
         const step = { down: 1, j: 1, up: -1, k: -1 }[e.key];
-        if (step) this.cur = order[Math.max(0, Math.min(order.length - 1, at < 0 ? (step > 0 ? 0 : order.length - 1) : at + step))];
+        if (step) {
+          this.cur = order[Math.max(0, Math.min(order.length - 1, at < 0 ? (step > 0 ? 0 : order.length - 1) : at + step))];
+          this.reveal = true;
+        }
         else if ((e.key === "enter" || e.key === "space") && this.cur) {
           const ev = this.recent.find((x) => `recent:${x.id}` === this.cur);
           if (ev) this.goTo(ev, agents().find((a) => a.address === ev.addr), cx);
@@ -658,7 +675,7 @@ export default class Agents extends View {
       .when(list.length === 0 && !collapsed, (el) =>
         el.child(div().px(12).text_size(12).text_color(t.dim).child("No agent status yet. Agents show up here when they report their status. Older versions and agents inside tmux may not.")),
       )
-      .child(v_flex().id("ag-list").flex_1().min_h(0).px(collapsed ? 0 : 8).overflow_y_scrollbar().mode("always").children(rows)
+      .child(v_flex().id("ag-list").flex_1().min_h(0).px(collapsed ? 0 : 8).overflow_y_scrollbar().mode("always").track_scroll(this.scroll).children(rows)
         .when(hidden.length > 0 && !collapsed, (el) => el.child(archivedSection(t, hidden, this.archivedOpen, (cx) => this.toggleArchived(cx)))))
       .when(collapsed, (el) =>
         el.child(
