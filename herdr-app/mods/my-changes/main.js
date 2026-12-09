@@ -2,6 +2,7 @@ import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, TextareaState, Input, Scrollbar, v_virtual_list, TextView, ScrollHandle, VirtualListScrollHandle } from "gpui-base";
 import { spaces, panes, focused, terminals, exec, readTextFile, watchFolder, theme, settings, nextCommand, layout, run, shared, setShared, home, openOverlay, closeOverlay, props, window as appWindow } from "herdr";
 import { snapshotSha, sinceReview } from "./review_snapshot.js";
+import { markRange, stableLine } from "./marks.js";
 import { langFor, highlightRows, hashLines, wrapTokens } from "./highlight.js";
 import { coordinatorNote, childrenLink } from "./coordinator.js";
 import { GuideSource } from "./guide_view.js";
@@ -264,8 +265,8 @@ export default class Changes extends View {
     return this.parent;
   }
 
-  // Since review's against changes with every edit, so its marks follow the snapshot instead.
-  rangeId() { return this.range === "work" ? "work" : this.range === "review" ? this.snapshot ?? this.against : this.against; }
+  // Since review's against changes with every edit and Branch's with every rebase, so marks key on the snapshot or the range name.
+  rangeId() { return markRange(this.range, this.snapshot, this.against); }
   marksKey() { return `reviewed:${this.root}:${this.rangeId()}`; }
   triageKey() { return `triage:${this.root}:${this.rangeId()}`; }
   loadVerdicts() { try { this.verdicts = JSON.parse(this.read(this.triageKey()) ?? "{}") || {}; } catch { this.verdicts = {}; } }
@@ -999,7 +1000,7 @@ export default class Changes extends View {
       this.truncated = lines.length > MAX_ROWS;
       this.setLines(shown, path);
       this.comments.follow(path, this.rows);
-      file.hash = hashLines(lines);
+      file.hash = hashLines(this.range === "branch" ? lines.map(stableLine) : lines);
       const mark = this.marks[path];
       if (mark?.sig === this.sig(file) && mark.hash && mark.hash !== file.hash) file.changedSince = true;
       publishReview(this);
