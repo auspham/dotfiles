@@ -90,6 +90,7 @@ export default class Spaces extends View {
     this.pressed = null;
     this.over = null;
     this.scroll = ScrollHandle.new(); // the list's position: the active space is brought into view through it
+    this.reveal = false;
     this.activeAt = -1; // the active space's place among the list's children (headers and rows), -1 when not drawn
     this.machines = [];
     try {
@@ -359,6 +360,7 @@ export default class Spaces extends View {
     // Where the active space's row lands among the children this returns: the list scrolls by its direct
     // children, and machine headers, login notes and loading rows count too.
     this.activeAt = -1;
+    this.rowAt = new Map();
     let before = 0;
     const remote = [...new Set([...rows.map(r => r.w.machine).filter(Boolean), ...this.machines.map(m => m.name), ...Object.keys(this.reconnecting)])].sort();
     const loading = m => {
@@ -370,6 +372,7 @@ export default class Spaces extends View {
     if (!remote.length) {
       if (loading(null) && !rows.length) return [loadingRow(null)];
       this.activeAt = rows.findIndex(r => r.w.active);
+      rows.forEach((r, i) => this.rowAt.set(r.w.id, i));
       return rows.map(draw);
     }
     const machineNames = [null, ...remote];
@@ -430,6 +433,7 @@ export default class Spaces extends View {
       const items = [cell(head), ...guidance, ...(folded ? [] : mine.length ? mine.map(draw) : [loading(m) ? loadingRow(m) : cell(empty)])];
       const first = folded ? -1 : mine.findIndex(r => r.w.active);
       if (first >= 0) this.activeAt = before + 1 + guidance.length + first;
+      if (!folded) mine.forEach((r, i) => this.rowAt.set(r.w.id, before + 1 + guidance.length + i));
       before += items.length;
       return items;
     });
@@ -569,13 +573,20 @@ export default class Spaces extends View {
       this.revealedAt = this.activeAt;
       if (this.activeAt >= 0) this.scroll.scroll_to_item(this.activeAt);
     }
+    if (this.reveal) {
+      this.reveal = false;
+      if (this.rowAt.has(this.cur)) this.scroll.scroll_to_item(this.rowAt.get(this.cur));
+    }
     return v_flex().size_full().min_h(0).bg(t.chrome).text_size(13)
       .track_focus(this.handle).on_key_down((e, cx) => {
         if (e.modifiers.control || e.modifiers.alt || e.modifiers.shift) return;
         const order = this.order ?? [];
         const at = order.indexOf(this.cur);
         const step = { down: 1, j: 1, up: -1, k: -1 }[e.key];
-        if (step) this.cur = order[Math.max(0, Math.min(order.length - 1, at < 0 ? (step > 0 ? 0 : order.length - 1) : at + step))];
+        if (step) {
+          this.cur = order[Math.max(0, Math.min(order.length - 1, at < 0 ? (step > 0 ? 0 : order.length - 1) : at + step))];
+          this.reveal = true;
+        }
         else if (e.key === "n") run("space.new");
         else if (e.key === "r" && this.cur) run("space.rename", { id: this.cur });
         else if (e.key === "x" && this.cur) run("space.close", { id: this.cur });
