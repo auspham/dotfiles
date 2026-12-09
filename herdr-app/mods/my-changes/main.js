@@ -825,6 +825,7 @@ export default class Changes extends View {
       .child(h_flex().flex_1().min_w(0).when(!tree, (e) => e.child(div().text_color(t.dim).truncate().child(parts.length ? parts.join("/") + "/" : ""))).child(div().max_w(260).min_w(0).truncate().text_color(this.reviewed(f) ? t.dim : t.foreground).child(name)))
       .when(Boolean(tag), (e) => e.child(tag))
       .when(this.chat.messages.some((m) => m.path === f.path), (e) => e.child(div().id(`asked-${f.path}`).text_size(10).text_color(t.accent).tooltip("Questions you asked the chat about this file").child(`${this.chat.messages.filter((m) => m.path === f.path).length} asked`)))
+      .when(f.rebased, (e) => e.child(div().id(`rebased-${f.path}`).text_size(10).text_color(t.blocked).tooltip("Rebased over upstream changes to this file, so its whole branch diff is shown").child("rebased")))
       .when(this.stale(f), (e) => e.child(div().text_size(10).text_color(t.blocked).child("changed")))
       .when(f.add > 0, (e) => e.child(div().text_size(11).text_color(t.ansi2).child(`+${f.add}`))).when(f.del > 0, (e) => e.child(div().text_size(11).text_color(t.ansi1).child(`\u2212${f.del}`)));
     return v_flex().id(`change-${f.path}`).h(risk ? ROW_H.risk : ROW_H.file).flex_none().pl(8 + depth * 16).pr(8).rounded(7).cursor_pointer()
@@ -917,8 +918,8 @@ export default class Changes extends View {
         const base = head.code === 0 ? await this.findBase(git, head.stdout.trim(), child) : null;
         const parent = head.code === 0 ? await this.findParent(git) : null;
         this.snapshot = await snapshotSha(exec, root, on);
-        const since = this.range === "review" && this.snapshot && head.code === 0 ? await sinceReview(exec, root, on, this.snapshot) : null;
-        const against = since ?? (this.range === "branch" && base ? base.rev : this.range === "commit" && parent ? parent.rev : "HEAD");
+        const since = this.range === "review" && this.snapshot && head.code === 0 ? await sinceReview(exec, root, on, { snapshot: this.snapshot, base: base?.rev ?? null }) : null;
+        const against = since?.against ?? (this.range === "branch" && base ? base.rev : this.range === "commit" && parent ? parent.rev : "HEAD");
         if (stale()) return;
         this.against = against;
         const stats = {};
@@ -938,7 +939,7 @@ export default class Changes extends View {
           const names = (await git(["diff", against, "--name-status", "-z", "--no-renames"])).stdout.split("\0").filter(Boolean);
           for (let i = 0; i + 1 < names.length; i += 2) {
             const path = names[i + 1], letter = names[i][0];
-            files.push({ path, status: letter === "D" ? "D" : letter === "A" ? "A" : letter === "U" ? "U" : "M", fresh: false, ...(stats[path] ?? { add: 0, del: 0 }) });
+            files.push({ path, status: letter === "D" ? "D" : letter === "A" ? "A" : letter === "U" ? "U" : "M", fresh: false, rebased: since?.rebased.includes(path) ?? false, ...(stats[path] ?? { add: 0, del: 0 }) });
           }
           // The since-review range already lists untracked files, diffed against the snapshot.
           for (const entry of since ? [] : entries) if (entry.startsWith("??")) files.push({ path: entry.slice(3), status: "A", fresh: true, add: 0, del: 0 });

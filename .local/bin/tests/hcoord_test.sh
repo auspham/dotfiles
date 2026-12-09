@@ -159,6 +159,16 @@ out=$(printf 'high%sa.txt%swhy\n' "$tab" "$tab" | run handoff shipped)
 "$bin/hc" label "$ship_t" "review_snapshot=0123456789012345678901234567890123456789"
 out=$(printf 'high%sa.txt%swhy\n' "$tab" "$tab" | run handoff shipped)
 [ -z "$out" ] && [ "$(jq -r 'has("sinceReview")' "$guide")" = false ] || fail "a snapshot missing from the worktree changes nothing"
+old_mb=$(git -C "$ship" merge-base HEAD main)
+snap=$(git -C "$ship" -c user.email=a@b -c user.name=t commit-tree "HEAD^{tree}" -p HEAD -p "$old_mb" -m snapshot)
+echo upstream > "$repo/upstream.txt"; git -C "$repo" add upstream.txt; git -C "$repo" -c user.email=a@b -c user.name=t commit -q -m "upstream moves on"
+git -C "$ship" -c user.email=a@b -c user.name=t rebase -q main || fail "the child rebases onto the moved base"
+"$bin/hc" label "$ship_t" "review_snapshot=$snap"
+out=$(printf 'high%sa.txt%swhy\n' "$tab" "$tab" | run handoff shipped)
+[ "$out" = "Nothing changed since your last review" ] || fail "a rebase over upstream changes is not listed as changed since the review"
+echo again >> "$ship/a.txt"; git -C "$ship" -c user.email=a@b -c user.name=t commit -q -am "after review"
+out=$(printf 'high%sa.txt%swhy\n' "$tab" "$tab" | run handoff shipped)
+[ "$out" = "Changed since your last review: 1 file: a.txt" ] || fail "an edit after a rebased review is listed on its own"
 run kill shipped --worktree >/dev/null
 
 # A new coordinator takes over children left by a dead one.

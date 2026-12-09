@@ -142,11 +142,14 @@ cmd_review() {
 }
 
 # What changed since the user's last Done reviewing, as {snapshot, files} JSON: the snapshot the Changes tab labelled on the child. Prints nothing without a snapshot that exists in the worktree.
+# $3 is the current fork base; when it moved (a rebase) the snapshot is replayed onto it first, so upstream changes are not listed.
 since_review() {
-  local snap files
-  snap=$(label_of "$1" review_snapshot)
+  local snap files old from
+  snap=$(label_of "$1" review_snapshot); from="$snap"
   [ -n "$snap" ] && git -C "$2" cat-file -e "$snap^{commit}" 2>/dev/null || return 0
-  files=$(git -C "$2" -c core.quotePath=false diff --name-only --no-renames "$snap" HEAD)
+  old=$(git -C "$2" rev-parse -q --verify "$snap^2" 2>/dev/null || git -C "$2" merge-base "$snap" "$3" 2>/dev/null) || old=""
+  [ -z "$old" ] || [ "$old" = "$3" ] || from=$(git -C "$2" merge-tree --write-tree --merge-base "$old" "$3" "$snap" 2>/dev/null | head -1)
+  files=$(git -C "$2" -c core.quotePath=false diff --name-only --no-renames "${from:-$snap}" HEAD)
   jq -cn --arg snapshot "$snap" --arg files "$files" '{snapshot: $snapshot, files: ($files | split("\n") | map(select(. != "")))}'
 }
 
@@ -156,7 +159,7 @@ cmd_handoff() {
   t=$(child_of "$name"); worktree=$(label_of "$t" worktree); base=$(label_of "$t" base)
   [ -z "$(git -C "$worktree" status --porcelain)" ] || die "$name has uncommitted changes; the user reviews committed work"
   mb=$(git -C "$worktree" merge-base HEAD "$base") head=$(git -C "$worktree" rev-parse HEAD)
-  since=$(since_review "$t" "$worktree")
+  since=$(since_review "$t" "$worktree" "$mb")
   if [ -n "$since" ]; then
     line=$(jq -r '.files | length as $n | if $n == 0 then "Nothing changed since your last review" else "Changed since your last review: \($n) file\(if $n == 1 then "" else "s" end): \(.[:5] | join(", "))\(if $n > 5 then ", +\($n - 5) more" else "" end)" end' <<<"$since")
     summary="${summary:+$summary$'\n'}$line"

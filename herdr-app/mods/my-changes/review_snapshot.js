@@ -32,21 +32,59 @@ export async function snapshotSha(exec, root, on) {
   return r?.code === 0 && r.stdout.trim() ? r.stdout.trim() : null;
 }
 
-/** Saves the worktree as it is now as its snapshot, replacing the last one; its sha, or null when it could not be saved. @param {Exec} exec @param {string} root @param {string | null} on @returns {Promise<string | null>} */
-export async function saveSnapshot(exec, root, on) {
+/** Saves the worktree as it is now as its snapshot, replacing the last one: a commit on HEAD, with the fork base as its second parent. Its sha, or null when it could not be saved. @param {Exec} exec @param {string} root @param {string | null} on @param {string | null} base the fork base rev @returns {Promise<string | null>} */
+export async function saveSnapshot(exec, root, on, base = null) {
   const tree = await worktreeTree(exec, root, on);
   if (!tree) return null;
   const git = (args) => exec("git", args, { cwd: root, on });
   const head = await git(["rev-parse", "--verify", "-q", "HEAD"]).catch(() => null);
-  const parent = head?.code === 0 ? ["-p", head.stdout.trim()] : [];
-  const commit = await git(["-c", "user.name=herdr", "-c", "user.email=herdr@localhost", "commit-tree", tree, ...parent, "-m", "herdr review snapshot"]).catch(() => null);
+  const parents = [head?.code === 0 ? head.stdout.trim() : null, base].filter(Boolean).flatMap((p) => ["-p", p]);
+  const commit = await git(["-c", "user.name=herdr", "-c", "user.email=herdr@localhost", "commit-tree", tree, ...parents, "-m", "herdr review snapshot"]).catch(() => null);
   if (commit?.code !== 0) return null;
   const saved = await git(["update-ref", snapshotRef(root), commit.stdout.trim()]).catch(() => null);
   return saved?.code === 0 ? commit.stdout.trim() : null;
 }
 
-/** What "Since review" diffs against: the snapshot up to the worktree's current tree, so git diff lists untracked files too. Null when the tree cannot be built. @param {Exec} exec @param {string} root @param {string | null} on @param {string} snapshot @returns {Promise<string | null>} */
-export async function sinceReview(exec, root, on, snapshot) {
+// Sets each conflicted path of $1 back to its version in $2, so it diffs as the whole branch change.
+const UNCONFLICT_SCRIPT = `
+tree=$1 base=$2; shift 2
+dir=$(mktemp -d) || exit 1
+trap 'rm -rf "$dir"' EXIT
+export GIT_INDEX_FILE="$dir/index"
+git read-tree "$tree" || exit 1
+for path; do
+  entry=$(git ls-tree --format='%(objectmode) %(objectname) 0%x09%(path)' "$base" -- "$path")
+  printf '%s\\n' "\${entry:-0 0000000000000000000000000000000000000000 0$(printf '\\t')$path}" | git update-index --index-info || exit 1
+done
+git write-tree
+`;
+
+/** The base the snapshot was taken against: its second parent, or for an older snapshot the fork of the snapshot and the current base. @param {Exec} exec @param {string} root @param {string | null} on @param {{ snapshot: string, base: string }} from @returns {Promise<string | null>} */
+export async function snapshotBase(exec, root, on, { snapshot, base }) {
+  const git = (args) => exec("git", args, { cwd: root, on }).catch(() => null);
+  const second = await git(["rev-parse", "--verify", "-q", `${snapshot}^2`]);
+  if (second?.code === 0 && second.stdout.trim()) return second.stdout.trim();
+  const fork = await git(["merge-base", snapshot, base]);
+  return fork?.code === 0 && fork.stdout.trim() ? fork.stdout.trim() : null;
+}
+
+/** The snapshot's change replayed onto the current base: its tree and the paths that conflicted, those set back to their base version. Null when the base has not moved or cannot be replayed. @param {Exec} exec @param {string} root @param {string | null} on @param {{ snapshot: string, base: string }} from @returns {Promise<{ tree: string, rebased: string[] } | null>} */
+export async function replaySnapshot(exec, root, on, from) {
+  const old = await snapshotBase(exec, root, on, from);
+  if (!old || old === from.base) return null;
+  const merged = await exec("git", ["merge-tree", "--write-tree", "--name-only", "-z", "--merge-base", old, from.base, from.snapshot], { cwd: root, on }).catch(() => null);
+  if (!merged || merged.code > 1) return null;
+  const [tree, ...rest] = merged.stdout.split("\0");
+  const rebased = rest.slice(0, rest.indexOf("")).filter(Boolean);
+  if (!rebased.length) return { tree, rebased };
+  const fixed = await exec("sh", ["-c", UNCONFLICT_SCRIPT, "sh", tree, from.base, ...rebased], { cwd: root, on }).catch(() => null);
+  return fixed?.code === 0 ? { tree: fixed.stdout.trim(), rebased } : null;
+}
+
+/** What "Since review" diffs against: the snapshot (replayed onto the current base when it moved) up to the worktree's current tree, so git diff lists untracked files too. Null when the tree cannot be built. @param {Exec} exec @param {string} root @param {string | null} on @param {{ snapshot: string, base: string | null }} from @returns {Promise<{ against: string, rebased: string[] } | null>} */
+export async function sinceReview(exec, root, on, from) {
   const tree = await worktreeTree(exec, root, on);
-  return tree ? `${snapshot}..${tree}` : null;
+  if (!tree) return null;
+  const replay = from.base ? await replaySnapshot(exec, root, on, { snapshot: from.snapshot, base: from.base }) : null;
+  return { against: `${replay?.tree ?? from.snapshot}..${tree}`, rebased: replay?.rebased ?? [] };
 }

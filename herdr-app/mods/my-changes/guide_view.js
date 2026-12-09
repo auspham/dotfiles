@@ -46,7 +46,7 @@ export class GuideSource {
         // A held batch goes out once the child is free; a failed one stops here, so the coordinator never waits for fixes that were not asked for.
         if (!batch.held && !(await batch.done)) { this.note = "Could not send your comments; not marked reviewed"; return; }
         const done = await exec("hc", ["label", this.address, "review=reviewed", "review_note=Reviewed by you"]).catch(() => null);
-        const snapshot = done?.code === 0 && root ? await saveSnapshot(exec, root, on) : null;
+        const snapshot = done?.code === 0 && root ? await saveSnapshot(exec, root, on, host.base?.rev ?? null) : null;
         // So hcoord can list what changed since this review without knowing the ref's key.
         if (snapshot) await exec("hc", ["label", this.address, `review_snapshot=${snapshot}`]).catch(() => null);
         const held = done?.code === 0 && target !== null && deliveryAction(coordStatus(target.coord), 0) === "wait";
