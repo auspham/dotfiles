@@ -30,7 +30,7 @@ export class GuideSource {
   bar(t, host) {
     const reviewed = terminals().find((x) => x.address === this.address)?.labels?.review === "reviewed";
     const stats = host.range === "branch" ? guideStats(host.files.map((f) => ({ level: host.levelFor(f), reviewed: host.reviewed(f) }))) : host.range === "review" ? sinceStats(host.files.map((f) => host.reviewed(f))) : null;
-    return guideBanner(t, this.guide, stats, { label: `Show since ${host.base?.name ?? "base"}`, run: (_e, cx) => host.setRange("branch", cx) }, { note: this.note, busy: this.busy, reviewed, run: (_e, cx) => this.finish(host, cx), queued: host.comments.drafts() });
+    return guideBanner(t, this.guide, stats, { label: "Show since base", run: (_e, cx) => host.setRange("branch", cx) }, { note: this.note, busy: this.busy, reviewed, run: (_e, cx) => this.finish(host, cx), queued: host.comments.drafts() });
   }
 
   /** Sends the unsent comments, marks the focused child reviewed and tells its coordinator, then takes the user back to that coordinator with a toast. @param {any} host the Changes view @param {any} cx */

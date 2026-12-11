@@ -436,7 +436,7 @@ export default class Changes extends View {
 
   compose(question, snippet) {
     if (!snippet || !this.open) return question;
-    const where = this.range === "branch" && this.base ? `everything since ${this.base.name}`
+    const where = this.range === "branch" && this.base ? `everything since base (${this.base.name})`
       : this.range === "commit" && this.parent ? `the last commit ("${this.parent.subject}") plus the uncommitted changes`
       : "the uncommitted changes";
     return `About ${this.open} (${where}), ${snippet.label}:\n\n${FENCE}diff\n${snippet.text}\n${FENCE}\n\n${question}`;
