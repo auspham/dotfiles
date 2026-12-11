@@ -1212,7 +1212,7 @@ export default class Changes extends View {
         .child(this.seg(t, "range-work", "Uncommitted", this.range === "work", true, (_e, cx) => this.setRange("work", cx)))
         .child(this.seg(t, "range-commit", "Last commit", this.range === "commit", Boolean(this.parent), (_e, cx) => this.setRange("commit", cx))
           .tooltip(this.parent ? `Since the parent of HEAD: "${this.parent.subject}" plus uncommitted changes` : "HEAD has no parent commit"))
-        .child(this.seg(t, "range-branch", this.base ? `Since ${this.base.name}` : "Since base", this.range === "branch", Boolean(this.base), (_e, cx) => this.setRange("branch", cx))
+        .child(this.seg(t, "range-branch", "Since base", this.range === "branch", Boolean(this.base), (_e, cx) => this.setRange("branch", cx))
           .tooltip(this.base ? `The whole branch: every commit since it forked from ${this.base.name}, plus uncommitted changes` : "No base branch found"))
         .child(this.seg(t, "range-review", "Since review", this.range === "review", Boolean(this.snapshot), (_e, cx) => this.setRange("review", cx))
           .tooltip(this.snapshot ? "Everything that changed since you last clicked Done reviewing, untracked files included" : "Click Done reviewing to start"))
