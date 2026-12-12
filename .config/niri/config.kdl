@@ -639,6 +639,7 @@ include "dms/cursor.kdl"
 include "dms/layout.kdl"
 include "dms/binds.kdl"
 include "dms/input.kdl"
+include "dms/windowrules.kdl"
 
 // Must stay after dms/layout.kdl so its gaps override the DMS value.
 include "gaps.kdl"
