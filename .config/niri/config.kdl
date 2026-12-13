@@ -261,6 +261,14 @@ layout {
         top 8
         bottom 8
     }
+
+    // Tabbed columns (Mod+W): one tab per window in a bar above the column, which is easier to see than the default thin bar on the left.
+    tab-indicator {
+        position "top"
+        gaps-between-tabs 6
+        // Default is half the window; span 99% of it.
+        length total-proportion=0.99
+    }
 }
 
 // Add lines like this to spawn processes at startup.
