@@ -78,6 +78,9 @@ assert.equal(deliveryAction("blocked", 0), "wait", "a blocked coordinator is not
 assert.equal(deliveryAction("blocked", HOLD_MS - 1), "wait");
 assert.equal(deliveryAction("blocked", HOLD_MS), "give-up", "the message is dropped with a warning after ten minutes blocked");
 assert.equal(deliveryAction("working", HOLD_MS * 2), "send", "a coordinator freed late is still told");
+assert.equal(deliveryAction({ app: "claude-code", state: "blocked" }, 0), "wait", "a terminal's status is an object, and its blocked state still holds the message");
+assert.equal(deliveryAction({ app: "claude-code", state: "idle" }, 0), "send", "an idle coordinator is told at once");
+assert.equal(deliveryAction({ app: "claude-code", state: "blocked" }, HOLD_MS), "give-up");
 assert.deepEqual(undeliveredToast("login"), { title: "Could not tell the coordinator that login was reviewed. Tell it yourself.", level: "warning" }, "the give-up warning names the task");
 
 const named = validateGuide(raw({ baseBranch: "austinpham/\u0000onboarding" + "z".repeat(200) }));

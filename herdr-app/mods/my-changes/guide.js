@@ -107,9 +107,9 @@ export function finishOutcome(labelOk, sentOk, task, held = false) {
 export const RETRY_MS = 2000;
 export const HOLD_MS = 10 * 60 * 1000;
 
-/** Whether to send the finish message now. Text typed into a blocked coordinator lands in its open dialog and is lost, so wait until it is free, for at most HOLD_MS. @param {string | null | undefined} status the coordinator terminal's status @param {number} waitedMs @returns {"send" | "wait" | "give-up"} */
+/** Whether to send the finish message now. Text typed into a blocked coordinator lands in its open dialog and is lost, so wait until it is free, for at most HOLD_MS. @param {string | { state?: string } | null | undefined} status the coordinator terminal's status: hc reports an object, a bare state name also works @param {number} waitedMs @returns {"send" | "wait" | "give-up"} */
 export function deliveryAction(status, waitedMs) {
-  if (status !== "blocked") return "send";
+  if ((typeof status === "string" ? status : status?.state) !== "blocked") return "send";
   return waitedMs >= HOLD_MS ? "give-up" : "wait";
 }
 
