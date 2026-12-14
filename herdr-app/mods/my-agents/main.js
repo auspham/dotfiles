@@ -9,6 +9,7 @@ import { archivedSection } from "./archive_view.js";
 import { parentOf, isLent, displayName, lentNote } from "./parents.js";
 import { reviewState } from "./review.js";
 import { showAgent } from "./focus.js";
+import { shortId } from "./ids.js";
 import { liveChildren, closeToast } from "./close.js";
 
 /** Shows an agent's pane without moving the zoom of its tab onto it. */
@@ -297,6 +298,7 @@ export default class Agents extends View {
         .when(Boolean(l), el => el.border_l(1.5).border_color(t.input))
         .when(l === "└" || l === "├", el => el.border_b(1.5).rounded_bl(6))))
       .when(Boolean(pic), el => el.child(div().mr(8).child(pic)))
+      .child(div().flex_none().mr(5).text_color(t.dim).child(shortId(k.address)))
       .child(div().flex_1().truncate().text_color(on ? t.foreground : t.muted).child(s.name))
       .when(Boolean(s.lent), el => el.child(div().id(`lent-${k.address}`).flex_none().mr(6).px(4).h(14).rounded(4).bg(t.dim + "26").text_size(9.5).text_color(t.dim).flex().items_center().tooltip(s.lent).child("lent")))
       .child(this.status(t, { status: st }, compact));
@@ -512,6 +514,7 @@ export default class Agents extends View {
             cx.notify();
           })).child(pic)))
         .child(h_flex().flex_1().min_w(0).gap(5).items_center()
+          .child(div().flex_none().text_color(t.dim).child(shortId(a.address)))
           .child(div().min_w(0).max_w(full && more ? 120 : 200).truncate().text_color(idle ? t.muted : t.foreground).child(name))
           .when(full && Boolean(more), el => el.child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(`\u00b7 ${more}`)))
           .when(roles.get(a.address) === "coordinator", el => el.child(div().flex_none().px(5).h(16).rounded(4).bg(t.working + "26").text_size(10).font_semibold().text_color(t.working).flex().items_center().tooltip("Coordinator: launches and reviews the other agents in this space").child("Coordinator")))
