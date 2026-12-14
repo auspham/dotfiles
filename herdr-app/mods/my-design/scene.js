@@ -61,6 +61,19 @@ export function applyChanges(scene, changed, layer = null) {
   return { ...scene, raw, elements };
 }
 
+/**
+ * The next scene with each element whose raw JSON is unchanged since the previous scene swapped for the previous parsed object, so the drawing cache keeps its paths across a reload.
+ * @param {Scene | null} previous @param {Scene} next @returns {Scene}
+ */
+export function reuseElements(previous, next) {
+  if (!previous) return next;
+  const before = new Map(previous.raw.map((raw) => [raw.id, JSON.stringify(raw)]));
+  const parsed = new Map(previous.elements.map((el) => [el.id, el]));
+  const raws = new Map(next.raw.map((raw) => [raw.id, raw]));
+  const elements = next.elements.map((el) => (before.get(el.id) === JSON.stringify(raws.get(el.id)) ? parsed.get(el.id) ?? el : el));
+  return { ...next, elements };
+}
+
 /** One element, or null when it is deleted, of a type the pane does not draw, or has no id or position. @returns {Element | null} */
 export function parseElement(raw) {
   if (!isObject(raw) || raw.isDeleted === true || !TYPES.includes(raw.type)) return null;

@@ -1,7 +1,7 @@
 // The .excalidraw file the pane shows: reloads it when it changes and writes the pane's edits into it without clobbering anyone else's.
 
 import { readTextFile, writeTextFile, watchFolder } from "herdr";
-import { parseScene, touchesFile, applyChanges } from "./scene.js";
+import { parseScene, touchesFile, applyChanges, reuseElements } from "./scene.js";
 import { writeElements, writeAppState, carryOn, remember } from "./write.js";
 import { emptyHistory, recordEdit, stepChanges, afterUndo, afterRedo } from "./history.js";
 
@@ -48,7 +48,7 @@ export class DesignFile {
     // A bad save keeps the last good drawing on screen under the error.
     this.error = error;
     // While the pane's edits wait to be written the scene already shows them, and the file does not yet: the last one's reload shows the file.
-    if (scene && this.unwritten === 0) this.scene = scene;
+    if (scene && this.unwritten === 0) this.scene = reuseElements(this.scene, scene);
   }
 
   /**

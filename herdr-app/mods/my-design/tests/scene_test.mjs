@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseScene, parseElement, parseColor, touchesFile, applyChanges } from "../scene.js";
+import { parseScene, parseElement, parseColor, touchesFile, applyChanges, reuseElements } from "../scene.js";
 import { elementBounds, sceneBounds } from "../bounds.js";
 
 const fixture = readFileSync(new URL("./fixtures/flow.excalidraw", import.meta.url), "utf8");
@@ -66,5 +66,15 @@ assert.ok(!touchesFile(["/tmp/d/b.excalidraw", "/tmp/d/a.excalidraw.bak"], "/tmp
   assert.equal(pen.simulatePressure, false, "a freedraw with recorded pressures does not simulate them");
   const mouse = parseElement({ id: "m", type: "freedraw", x: 0, y: 0, points: [[0, 0], [5, 5]], pressures: [], simulatePressure: true });
   assert.deepEqual([mouse.simulatePressure, mouse.pressures], [true, [0.5, 0.5]], "a mouse freedraw simulates pressure; missing pressures read as the middle one");
+}
+{
+  const first = parseScene(fixture).scene;
+  const edited = JSON.parse(fixture);
+  edited.elements.find((el) => el.id === "round-1").x += 10;
+  const next = reuseElements(first, parseScene(JSON.stringify(edited)).scene);
+  const changed = next.elements.filter((el, i) => el !== first.elements[i]).map((el) => el.id);
+  assert.deepEqual(changed, ["round-1"], "a reload keeps the parsed object of every element that did not change, so the drawing cache keeps its paths");
+  assert.equal(next.elements.find((el) => el.id === "round-1").x, first.elements.find((el) => el.id === "round-1").x + 10, "and parses the one that did");
+  assert.equal(reuseElements(null, first), first, "a first load has nothing to reuse");
 }
 console.log("scene ok");
