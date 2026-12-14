@@ -29,7 +29,7 @@ export class GuideSource {
   /** The banner for the Changes view `host`, or null without a guide. @param {object} t theme @param {any} host the Changes view */
   bar(t, host) {
     const reviewed = terminals().find((x) => x.address === this.address)?.labels?.review === "reviewed";
-    const stats = host.range === "branch" ? guideStats(host.files.map((f) => ({ level: host.levelFor(f), reviewed: host.reviewed(f) }))) : host.range === "review" ? sinceStats(host.files.map((f) => host.reviewed(f))) : null;
+    const stats = host.range === "branch" ? guideStats(host.files.map((f) => ({ level: host.levelFor(f), reviewed: host.reviewed(f) }))) : host.range === "review" ? sinceStats(host.files.map((f) => ({ level: host.levelFor(f), reviewed: host.reviewed(f) }))) : null;
     return guideBanner(t, this.guide, stats, { label: "Show since base", run: (_e, cx) => host.setRange("branch", cx) }, { note: this.note, busy: this.busy, reviewed, run: (_e, cx) => this.finish(host, cx), queued: host.comments.drafts() });
   }
 
@@ -104,5 +104,5 @@ function doneButton(t, stats, onDone) {
   if (ready && onDone.busy) return b.text_color(t.dim);
   return ready
     ? b.text_color(t.foreground).cursor_pointer().hover((h) => h.bg(t.hover)).on_click(onDone.run)
-    : b.text_color(t.dim).tooltip(`Tick every ${stats.since ? "listed" : "Look closely"} file first (${stats.done}/${stats.needYou})`);
+    : b.text_color(t.dim).tooltip(`Tick every Look closely file first (${stats.done}/${stats.needYou})`);
 }

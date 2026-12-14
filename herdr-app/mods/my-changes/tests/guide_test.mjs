@@ -45,10 +45,13 @@ assert.deepEqual(guideStats([{ level: raised, reviewed: false }, { level: raised
 assert.equal(canFinish({ needYou: 2, done: 1 }), false, "Done reviewing is enabled only when every Look closely file is reviewed");
 assert.equal(canFinish({ needYou: 2, done: 2 }), true);
 assert.equal(canFinish({ needYou: 0, done: 0 }), true, "with nothing to look closely at, Done reviewing is enabled");
-assert.equal(canFinish(sinceStats([true, false])), false, "since the review, Done reviewing waits while a listed file is unreviewed");
-assert.equal(canFinish(sinceStats([true, true])), true, "since the review, Done reviewing is ready once every listed file is reviewed");
+const H = (reviewed) => ({ level: "high", reviewed }), N = (reviewed) => ({ level: "normal", reviewed });
+assert.equal(canFinish(sinceStats([H(true), H(false)])), false, "Since review needs only Look closely files: Done waits while one is unticked");
+assert.equal(canFinish(sinceStats([H(true), N(false)])), true, "Since review needs only Look closely files: unticked normal files do not block Done");
+assert.equal(canFinish(sinceStats([N(false), { level: "skim", reviewed: false }])), true, "Since review with none Look closely, Done is available at once");
 assert.equal(canFinish(sinceStats([])), true, "since the review with no files listed, nothing changed so Done reviewing is ready");
-assert.deepEqual([sinceStats([true, false, true]).done, sinceStats([true, false, true]).needYou], [2, 3], "since the review, the count is reviewed over listed files");
+assert.deepEqual([sinceStats([H(true), H(false), N(false)]).done, sinceStats([H(true), H(false), N(false)]).needYou], [1, 2], "since the review, the count is ticked over Look closely files");
+assert.equal(sinceStats([]).since, true, "the since flag stays for the banner wording");
 assert.equal(guidePath({ review: "reviewed", guide: "/g.json" }), "/g.json", "a reviewed child keeps its banner so it can show the Reviewed mark");
 
 const labels = { coord: "t2b", task: "login" };
