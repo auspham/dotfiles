@@ -1,6 +1,8 @@
 // Which pane shows the Changes diff in the main area, and what the side panel tells it. Pure: no herdr imports, so node can test it.
 
 export const REVIEW_MOD = "my-changes";
+// Panes whose focus must not move the side panel: the review pane and the design drawing pane.
+const KEEP_LAST_MODS = [REVIEW_MOD, "my-design"];
 export const TOGGLE_KEY = "review.toggle";
 // A Mark reviewed request older than this is left alone: shared values outlive a restart.
 export const TOGGLE_TTL_MS = 15000;
@@ -29,9 +31,9 @@ export function splitTarget(focus, panes) {
   return row?.terminal ? row.pane : null;
 }
 
-/** What the side panel follows from focus (its folder, or the terminal whose guide it shows). The review pane has neither, so while it has focus the panel keeps the last value instead of jumping to the space's folder or dropping the guide. @template L @param {PaneRow | null | undefined} focusedPane @param {L} fresh @param {L | null} last @returns {L} */
+/** What the side panel follows from focus (its folder, or the terminal whose guide it shows). The review and design panes have neither, so while one has focus the panel keeps the last value instead of jumping to the space's folder or dropping the guide. @template L @param {PaneRow | null | undefined} focusedPane @param {L} fresh @param {L | null} last @returns {L} */
 export function followFocus(focusedPane, fresh, last) {
-  return focusedPane?.mod === REVIEW_MOD && last ? last : fresh;
+  return KEEP_LAST_MODS.includes(focusedPane?.mod) && last ? last : fresh;
 }
 
 /** What the side panel publishes for its open file. @returns {ReviewRecord} */

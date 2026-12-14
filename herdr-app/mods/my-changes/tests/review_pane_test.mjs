@@ -24,6 +24,7 @@ assert.equal(followFocus(modPane("p2", "A"), fresh, last), last, "keeps the last
 assert.equal(followFocus(terminalPane("p1", "A"), fresh, last), fresh, "follows a focused terminal");
 assert.equal(followFocus(modPane("p4", "B", "files"), fresh, last), fresh, "follows the space folder for another mod's pane, as before");
 assert.equal(followFocus(modPane("p2", "A"), fresh, null), fresh, "with no folder yet, takes the fresh one");
+assert.equal(followFocus(modPane("p5", "A", "my-design"), fresh, last), last, "focusing the design pane keeps the last location");
 assert.equal(followFocus(modPane("p2", "A"), null, "t7"), "t7", "keeps the coordinator's guide terminal while the review pane has focus");
 
 const file = { path: "src/a.js", status: "M", fresh: false, binary: false, add: 3, del: 1, hash: "h1", changedSince: true };
