@@ -8,7 +8,11 @@ import { ARCHIVE_FILE, parseArchived, splitArchived } from "./archive.js";
 import { archivedSection } from "./archive_view.js";
 import { parentOf, isLent, displayName, lentNote } from "./parents.js";
 import { reviewState } from "./review.js";
+import { showAgent } from "./focus.js";
 import { liveChildren, closeToast } from "./close.js";
+
+/** Shows an agent's pane without moving the zoom of its tab onto it. */
+const focusAgent = (pane) => { for (const [command, args] of showAgent(pane, panes(), spaces())) run(command, args); };
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -239,7 +243,7 @@ export default class Agents extends View {
   }
 
   goTo(e, agent, cx) {
-    if (agent) run("pane.focus", { pane: agent.pane });
+    if (agent) focusAgent(agent.pane);
     e.state = "seen"; e.closed = Date.now();
     try { localStorage.setItem("recent", JSON.stringify(this.recent)); } catch { /* storage can be unavailable */ }
     cx.notify();
@@ -449,7 +453,7 @@ export default class Agents extends View {
           .items_center()
           .gap(4)
           .hover((s) => s.bg(t.hover))
-          .on_click(() => run("pane.focus", { pane: a.pane }))
+          .on_click(() => focusAgent(a.pane))
           .child(div().flex_1().min_w(0).whitespace_nowrap().text_right().text_color(t.muted).child(String(i + 1)))
           .child(h_flex().w(14).flex_none().items_center().justify_center().child(this.status(t, a, true)));
       }
@@ -496,7 +500,7 @@ export default class Agents extends View {
           else if (this.hovered === a.address) this.hovered = null;
           cx.notify();
         })
-        .on_click(() => run("pane.focus", { pane: a.pane }))
+        .on_click(() => focusAgent(a.pane))
         .when(roles.get(a.address) === "coordinator", (el) => el.on_mouse_down("right", (_e, cx) => {
           cx.stop_propagation();
           openOverlay({ mod: "my-menu", kind: "popup", width: 260, props: { tab: "coordinator", target: { terminal: a.address, agents: liveChildren(all, a.address) } } });
@@ -633,7 +637,7 @@ export default class Agents extends View {
         else if ((e.key === "enter" || e.key === "space") && this.cur) {
           const ev = this.recent.find((x) => `recent:${x.id}` === this.cur);
           if (ev) this.goTo(ev, agents().find((a) => a.address === ev.addr), cx);
-          else run("pane.focus", { pane: agents().find((a) => a.address === this.cur)?.pane });
+          else focusAgent(agents().find((a) => a.address === this.cur)?.pane);
         }
         else return;
         cx.stop_propagation();
