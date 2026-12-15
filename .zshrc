@@ -171,11 +171,18 @@ img() { chafa -f sixels "$@"; }
 # If Claude was cut off there, resume it from the first precmd. A zle line-init hook would stop
 # p10k's instant prompt from showing the cursor it hid, so every herdr terminal had no cursor.
 # At boot this can run while p10k's instant prompt still captures output. Claude then sees no tty,
-# runs as print mode and exits, so wait for a real terminal. The label stays until a deliberate quit
-# clears it (claude/hooks/herdr-session-end.sh), so a failed resume can be retried.
+# runs as print mode and exits, so it must wait for a real terminal. The next precmd only comes
+# after a keypress, so retry from TMOUT's alarm (it fires while zle idles) for up to 30 s.
+# The label stays until a deliberate quit clears it (claude/hooks/herdr-session-end.sh).
+_herdr_resume_tries=0
 _herdr_resume_precmd() {
-  [[ -t 0 && -t 1 ]] || return
+  if [[ ! -t 0 || ! -t 1 ]]; then
+    (( ++_herdr_resume_tries <= 30 )) && { TMOUT=1; TRAPALRM() { zle -I; _herdr_resume_precmd }; return }
+  fi
+  TMOUT=0
+  unfunction TRAPALRM 2>/dev/null
   add-zsh-hook -d precmd _herdr_resume_precmd
+  [[ -t 0 && -t 1 ]] || return
   (( $+commands[hc] && $+commands[jq] && $+commands[claude] )) || return
   local info session
   info=$(hc get "$HC_TERMINAL_ID" --json 2>/dev/null) || return

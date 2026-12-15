@@ -29,7 +29,7 @@ chmod +x "$tmp/bin/hc" "$tmp/bin/claude"
 # Extracts the hook function, registers it, calls it once, then reports whether it is still registered.
 cat > "$tmp/run.zsh" <<S
 autoload -Uz add-zsh-hook
-eval "\$(sed -n '/^_herdr_resume_precmd() {/,/^}/p' "$zshrc")"
+eval "\$(sed -n '/^_herdr_resume_tries=0/,/^}/p' "$zshrc")"
 add-zsh-hook precmd _herdr_resume_precmd
 export TEST_PID=\$\$
 _herdr_resume_precmd
@@ -59,5 +59,24 @@ grep -q '^hc label' "$tmp/tty.log" && fail "keeps the claude.session label"
 run tty "" "$tmp/none.log"
 grep -q '^claude' "$tmp/none.log" && fail "does nothing without a label"
 grep -q '^removed$' "$tmp/none.log" || fail "removes the hook when there is nothing to resume"
+
+# Interactive zsh whose first precmd has no tty on stdout and a tty from then on: the resume must
+# come from the retry timer, once, with no second prompt drawn before it.
+mkdir "$tmp/zd"
+cat > "$tmp/zd/.zshrc" <<S
+autoload -Uz add-zsh-hook
+eval "\$(sed -n '/^_herdr_resume_tries=0/,/^}/p' "$zshrc")"
+PS1='> '
+export TEST_PID=\$\$
+_hide_stdout() { exec 3>&1 1>/dev/null }
+_show_stdout() { exec 1>&3 3>&- }
+_count_prompt() { echo precmd >> "\$TEST_LOG" }
+precmd_functions=(_hide_stdout _herdr_resume_precmd _show_stdout _count_prompt)
+S
+export TEST_LOG="$tmp/retry.log" TEST_SESSION=s1 PATH="$tmp/bin:$PATH" HC_TERMINAL_ID=t1
+: > "$TEST_LOG"
+(sleep 4; echo exit) | ZDOTDIR="$tmp/zd" script -q /dev/null zsh -i > /dev/null 2>&1 || true
+[ "$(grep -c '^claude --resume s1$' "$TEST_LOG")" = 1 ] || fail "retries by itself and resumes once"
+[ "$(grep -c '^precmd$' "$TEST_LOG")" = 1 ] || fail "draws no second prompt before the resume"
 
 echo "zshrc_resume: all checks passed"
