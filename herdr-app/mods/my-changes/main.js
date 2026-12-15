@@ -14,10 +14,9 @@ import { followFocus } from "./review_pane.js";
 import { isReviewPane, followedTerminal, paneLocation, paneShown, openReviewPane, publishReview, publishThreads, paneThreads, paneList, requestToggle, takeToggle, takeJump } from "./review_link.js";
 import { paneView, syncPane } from "./review_pane_view.js";
 import { CommentStore } from "./comment_store.js";
-import { sender, pollReplies, readReplies, askAgent } from "./comment_send.js";
+import { sender, pollInbox, pollReplies, readReplies, askAgent } from "./comment_send.js";
 import { pickTarget } from "./comment_prompt.js";
 import { applyChatReplies, chatListening, settleChat } from "./ask_agent.js";
-import { listening } from "./comment_replies.js";
 import { commentLayout, blockView } from "./comment_view.js";
 import { drawnPx } from "./comment_layout.js";
 import { openComposer, closeComposer, clickBlock, submitComposer, pickClosesComposer, copySelection } from "./comment_actions.js";
@@ -324,12 +323,13 @@ export default class Changes extends View {
 
   publishComments() { publishThreads(this); }
 
-  // Answers agents sent back with hreview, read while a thread's newest comment or an Ask question went to an agent.
+  // Comments agents left with hreview whenever a folder is open, and the answers they sent back while a thread's newest comment or an Ask question went to an agent.
   pollComments(cx) {
-    if (this.pollingComments || !(listening(this.comments.threads) || chatListening(this.chat.messages))) return;
+    if (this.pollingComments || !this.root) return;
     this.pollingComments = true;
     cx.spawn(async (cx) => {
       try {
+        if (await pollInbox(this.comments, this.root, this.on ?? null)) { publishThreads(this); cx.notify(); }
         if (await pollReplies(this.comments, this.on ?? null)) { publishThreads(this); cx.notify(); }
         if (chatListening(this.chat.messages)) {
           const chat = this.chat, replies = await readReplies(this.on ?? null);

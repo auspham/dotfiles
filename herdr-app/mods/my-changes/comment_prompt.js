@@ -21,7 +21,7 @@ export function pickTarget(term, root) {
 
 /** The thread so far, oldest first, for a follow-up's context. @param {Thread} t */
 function history(t) {
-  return t.exchanges.slice(0, -1).map((e) => `Comment: ${e.q}\nAnswer: ${e.a || "(none)"}`).join("\n\n");
+  return t.exchanges.slice(0, -1).map((e) => (e.q ? `Comment: ${e.q}\nAnswer: ${e.a || "(none)"}` : `Your comment: ${e.a}`)).join("\n\n");
 }
 
 /** The comment on its lines, with the earlier exchanges when it is a follow-up. @param {Thread} t */

@@ -1,26 +1,67 @@
 #!/usr/bin/env bash
-# hreview: how an agent answers a review comment the user left in the Changes panel.
+# hreview: how an agent talks to the user's Changes panel.
 #   hreview reply <thread-id> "<answer>"
-# Appends one JSON line {id, text, from, at} to ${XDG_STATE_HOME:-~/.local/state}/herdr-review/replies.jsonl,
-# which the panel reads; it shows the answer under the comment's lines. Bash 3.2 safe.
+#   hreview comment [-C <worktree>] <path> <from>[-<to>] "<text>"
+# reply appends one JSON line {id, text, from, at} to ${XDG_STATE_HOME:-~/.local/state}/herdr-review/replies.jsonl,
+# which the panel reads; it shows the answer under the comment's lines.
+# comment appends {id, root, path, anchor, text, from, at} to comments.jsonl beside it; the panel shows it as a
+# thread under those new-side lines of the worktree's file, and the user's replies come back to this terminal.
+# Bash 3.2 safe.
 set -euo pipefail
 
 die() { echo "hreview: $*" >&2; exit 1; }
-usage() { echo 'usage: hreview reply <thread-id> "<answer>"' >&2; exit 2; }
+usage() {
+  echo 'usage: hreview reply <thread-id> "<answer>"' >&2
+  echo '       hreview comment [-C <worktree>] <path> <from>[-<to>] "<text>"' >&2
+  exit 2
+}
 
-[ "${1:-}" = reply ] || usage
-[ $# -ge 3 ] || usage
-id=$2; shift 2; text="$*"
 command -v jq >/dev/null 2>&1 || die "jq is not installed"
 # The panel only hears the terminal it sent the comment to.
 from="${HC_TERMINAL_ID:-}"
-[ -n "$from" ] || die "run this from your own herdr terminal (HC_TERMINAL_ID is not set)"
-printf %s "$id" | grep -Eq '^[a-z0-9]{4,16}$' || die "not a thread id: $id"
-[ -n "$(printf %s "$text" | tr -d '[:space:]')" ] || die "the answer is empty"
-
 dir="${XDG_STATE_HOME:-$HOME/.local/state}/herdr-review"
-mkdir -p "$dir"
-# One write of one line, so the panel never reads half a reply.
-line=$(jq -cn --arg id "$id" --arg text "$text" --arg from "$from" --argjson at "$(date +%s)" '{id: $id, text: $text, from: $from, at: $at}')
-printf '%s\n' "$line" >> "$dir/replies.jsonl"
-echo "hreview: answered $id"
+blank() { [ -z "$(printf %s "$1" | tr -d '[:space:]')" ]; }
+# One write of one line, so the panel never reads half a line.
+append() { mkdir -p "$dir"; printf '%s\n' "$2" >> "$dir/$1"; }
+
+reply() {
+  [ $# -ge 2 ] || usage
+  local id=$1 text; shift; text="$*"
+  [ -n "$from" ] || die "run this from your own herdr terminal (HC_TERMINAL_ID is not set)"
+  printf %s "$id" | grep -Eq '^[a-z0-9]{4,16}$' || die "not a thread id: $id"
+  ! blank "$text" || die "the answer is empty"
+  append replies.jsonl "$(jq -cn --arg id "$id" --arg text "$text" --arg from "$from" --argjson at "$(date +%s)" '{id: $id, text: $text, from: $from, at: $at}')"
+  echo "hreview: answered $id"
+}
+
+comment() {
+  local worktree=.
+  if [ "${1:-}" = -C ]; then [ $# -ge 2 ] || usage; worktree=$2; shift 2; fi
+  [ $# -ge 3 ] || usage
+  local path=${1#./} span=$2 text; shift 2; text="$*"
+  [ -n "$from" ] || die "run this from your own herdr terminal (HC_TERMINAL_ID is not set)"
+  ! blank "$text" || die "the comment is empty"
+  # The same folder the panel opens for this worktree, so the thread lands in its view.
+  local root; root=$(git -C "$worktree" rev-parse --show-toplevel 2>/dev/null) || die "not a git worktree: $worktree"
+  case "$path" in /*|..|../*|*/..|*/../*) die "path must be inside the worktree: $path" ;; esac
+  [ -f "$root/$path" ] || die "not a file in $root: $path"
+  printf %s "$span" | grep -Eq '^[0-9]+(-[0-9]+)?$' || die "lines must be <from> or <from>-<to>: $span"
+  local first=${span%%-*} last=${span##*-} total
+  total=$(awk 'END { print NR }' "$root/$path")
+  { [ "$first" -ge 1 ] && [ "$last" -ge "$first" ] && [ "$last" -le "$total" ] && [ $((last - first)) -lt 400 ]; } \
+    || die "lines $span are out of range: $path has $total lines"
+  # Context is 3 lines each side, as CONTEXT in comment_anchor.js.
+  local anchor; anchor=$(jq -cn --rawfile f "$root/$path" --argjson a "$first" --argjson b "$last" '
+    ($f | split("\n") | if .[-1] == "" then .[:-1] else . end) as $l
+    | { lines: [range($a; $b + 1) | {side: "new", n: ., text: $l[. - 1]}], before: $l[([$a - 4, 0] | max):($a - 1)], after: $l[$b:($b + 3)] }')
+  local id="c$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')"
+  append comments.jsonl "$(jq -cn --arg id "$id" --arg root "$root" --arg path "$path" --argjson anchor "$anchor" --arg text "$text" --arg from "$from" --argjson at "$(( $(date +%s) * 1000 ))" \
+    '{id: $id, root: $root, path: $path, anchor: $anchor, text: $text, from: $from, at: $at}')"
+  echo "hreview: commented $id on $path:$span"
+}
+
+case "${1:-}" in
+  reply) shift; reply "$@" ;;
+  comment) shift; comment "$@" ;;
+  *) usage ;;
+esac

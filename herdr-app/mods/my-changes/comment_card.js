@@ -70,7 +70,10 @@ function post(spec, width, expanded) {
 
 /** The posts one exchange draws: the user's comment and, once there is one, the agent's answer or the failure. @param {import("./comment_threads.js").Exchange} e @param {number} width @param {CardState} s @param {string} id the exchange's, which each post's id starts with @returns {Post[]} */
 function exchangePosts(e, width, s, id) {
-  const queued = e.status === "draft", you = post({ id: `${id}-you`, who: "you", name: "You", at: e.at, text: e.q, tone: "body", queued }, width, s.expanded);
+  const queued = e.status === "draft";
+  // An agent's own comment has no question: the thread starts with its post.
+  if (!e.q && e.status === "done") return [post({ id: `${id}-agent`, who: "agent", name: agentName(e.to, s.names), at: e.at, text: e.a, tone: "body", queued: false }, width, s.expanded)];
+  const you = post({ id: `${id}-you`, who: "you", name: "You", at: e.at, text: e.q, tone: "body", queued }, width, s.expanded);
   if (e.status === "done") return [you, post({ id: `${id}-agent`, who: "agent", name: agentName(e.to, s.names), at: null, text: e.a, tone: "body", queued: false }, width, s.expanded)];
   if (e.status === "error") return [you, post({ id: `${id}-agent`, who: "agent", name: agentName(e.to, s.names), at: null, text: e.a, tone: "error", queued: false }, width, true)];
   const note = `Not sent: ${e.a} Send all tries again.`;
@@ -91,7 +94,7 @@ export function threadCard(t, cardW, s) {
 }
 
 /** The first line of a thread's first comment, as plain text. @param {Thread} t */
-export const firstLine = (t) => plainText(parseBlocks(t.exchanges[0].q)[0]?.lines[0] ?? "");
+export const firstLine = (t) => plainText(parseBlocks(t.exchanges[0].q || t.exchanges[0].a)[0]?.lines[0] ?? "");
 
 /** How many answers a thread has had. @param {Thread} t */
 export const replyCount = (t) => t.exchanges.filter((e) => e.status === "done").length;

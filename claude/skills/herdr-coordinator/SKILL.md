@@ -33,6 +33,8 @@ When you start looking at a child's work, run `hcoord review <name> reviewing` s
 - Comments are brief and explain why. No banner comments. No em-dashes anywhere.
 - One logical change per commit, Conventional Commits, signed off, no co-author trailers.
 
+Post your line-level findings on the child's worktree with `hreview comment -C <worktree> <path> <line>[-<end>] "<finding>"` before handing off, so your user sees them inline in Since base; their replies come back to you.
+
 Record the verdict with `hcoord review <name> approved|changes "<short note>"`. If changes are needed, SendMessage the child exact, small corrections, not a rewrite.
 
 ## Handing the review to your user

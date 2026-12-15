@@ -7,6 +7,7 @@ import { pickTarget, claudePrompt } from "./comment_prompt.js";
 import { patchLast, patchMany, setSession } from "./comment_threads.js";
 import { draftsOf, stillThere, batchPath, batchNote, batchLine } from "./comment_batch.js";
 import { repliesPath, parseReplies, applyReplies, listening } from "./comment_replies.js";
+import { inboxPath, parseInbox, authorOf } from "./comment_inbox.js";
 import { askPath, askNote, askLine } from "./ask_agent.js";
 
 /** @typedef {import("./comment_store.js").CommentStore} CommentStore */
@@ -78,23 +79,34 @@ async function toClaude(host, { store, key, id, ask }, session) {
 
 /** @typedef {{ toChild: number, held: boolean, done: Promise<boolean> }} Batch toChild: comments the child agent gets; held: waiting for it to be free; done: whether it went out */
 
+/** Marks the drafts `ids` as sent (or held while `to` is busy) and delivers them in the background; `done` says whether it went out. @param {{ store: CommentStore, key: string, ids: string[], on: string | null }} job @param {{ address: string, name: string }} to @param {any} cx @param {(cx: any) => void} finish */
+function dispatch(job, to, cx, finish) {
+  const held = deliveryAction(statusOf(to.address), 0) === "wait";
+  // Marked at once, so a second click finds no drafts and cannot send them twice.
+  job.store.update(job.key, (ts) => patchMany(ts, job.ids, { status: held ? "held" : "sent", to, a: "" }));
+  const done = new Promise((resolve) => cx.spawn(async (cx) => { const ok = await toAgent(job, to, cx); finish(cx); resolve(ok); }));
+  return { held, done };
+}
+
 /** A Send for `store`: every draft goes to the live agent the panel follows as one batch, else each to claude -p. What it needs is taken at the click, since Done reviewing then jumps to another folder. @param {any} host the side panel's Changes view @param {CommentStore} store */
 export function sender(host, store) {
   return (cx) => {
-    const key = store.key, ids = draftsOf(store.threads).map((t) => t.id);
-    if (!key || !ids.length) return { toChild: 0, held: false, done: Promise.resolve(true) };
+    const key = store.key, drafts = draftsOf(store.threads), finish = (cx) => { host.publishComments(); cx.notify(); };
+    if (!key) return { toChild: 0, held: false, done: Promise.resolve(true) };
+    // A reply in a thread an agent started goes back to that agent, whichever terminal the panel follows.
+    const authors = new Map();
+    for (const t of drafts) { const to = authorOf(t); if (to) authors.set(to.address, { to, ids: [...(authors.get(to.address)?.ids ?? []), t.id] }); }
+    for (const { to, ids } of authors.values()) dispatch({ store, key, ids, on: host.on ?? null }, to, cx, finish);
+    const ids = drafts.filter((t) => !authorOf(t)).map((t) => t.id);
+    if (!ids.length) return { toChild: 0, held: false, done: Promise.resolve(true) };
     const target = pickTarget(terminals().find((x) => x.address === followedTerminal()), host.root);
-    const finish = (cx) => { host.publishComments(); cx.notify(); };
     if (target.kind === "claude") {
       const ask = { root: host.root, on: host.on, model: host.modelId, effort: host.effortId };
       store.update(key, (ts) => patchMany(ts, ids, { status: "pending", a: "" }));
       for (const id of ids) cx.spawn(async (cx) => { await toClaude(host, { store, key, id, ask }, target.session); finish(cx); });
       return { toChild: 0, held: false, done: Promise.resolve(true) };
     }
-    const to = { address: target.address, name: target.name }, held = deliveryAction(statusOf(to.address), 0) === "wait";
-    // Marked at once, so a second click finds no drafts and cannot send them twice.
-    store.update(key, (ts) => patchMany(ts, ids, { status: held ? "held" : "sent", to, a: "" }));
-    const done = new Promise((resolve) => cx.spawn(async (cx) => { const ok = await toAgent({ store, key, ids, on: host.on ?? null }, to, cx); finish(cx); resolve(ok); }));
+    const { held, done } = dispatch({ store, key, ids, on: host.on ?? null }, { address: target.address, name: target.name }, cx, finish);
     return { toChild: ids.length, held, done };
   };
 }
@@ -114,4 +126,14 @@ export async function pollReplies(store, on) {
   const { threads, changed } = applyReplies(store.threads, replies);
   if (changed) store.update(store.key, () => threads);
   return changed;
+}
+
+const nameOf = (address) => { const x = terminals().find((t) => t.address === address); return x?.name || x?.title || address; };
+
+/** Imports the comments agents left with hreview comment for the folder `root`; true when one arrived. @param {CommentStore} store @param {string} root @param {string | null} on */
+export async function pollInbox(store, root, on) {
+  if (store.mirror) return false;
+  const home = await stateHome(on);
+  const text = home ? await readTextFile(inboxPath(home), { on }).catch(() => null) : null;
+  return text ? store.importInbox(root, parseInbox(text), nameOf) : false;
 }

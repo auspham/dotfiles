@@ -2,6 +2,7 @@
 
 import { shared, setShared } from "herdr";
 import { parseThreads, settleAfterReload, loadThreads, storeKey, newThread, addReply, editDraft, discardDraft, setResolved, removeThread, threadId, waiting, isDraft, followRows } from "./comment_threads.js";
+import { freshComments, agentThread } from "./comment_inbox.js";
 import { COMMENT_KEY, requestToApply } from "./comment_share.js";
 import { draftsOf } from "./comment_batch.js";
 
@@ -9,6 +10,7 @@ import { draftsOf } from "./comment_batch.js";
 /** @typedef {import("./comment_anchor.js").Anchor} Anchor */
 /** @typedef {(cx: any) => unknown} Send sends every draft as one batch */
 
+const MAX_SEEN = 2000;
 const readJson = (key) => { try { return JSON.parse(localStorage.getItem(key) ?? "null"); } catch { return null; } };
 const writeJson = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
 
@@ -56,6 +58,17 @@ export class CommentStore {
     if (this.mirror || !this.key) return;
     const next = followRows(this.threads, path, rows);
     if (next !== this.threads) this.update(this.key, () => next);
+  }
+
+  /** In the panel: adds the threads agents left in the inbox for `root` since the last import. The ids seen are kept under their own key, so a thread the user deletes does not come back. True when any arrived. @param {string} root @param {import("./comment_inbox.js").Entry[]} entries @param {(address: string) => string} nameOf */
+  importInbox(root, entries, nameOf) {
+    if (this.mirror || this.key !== storeKey(root)) return false;
+    const seenKey = `imported:${root}`, stored = readJson(seenKey), seen = Array.isArray(stored) ? stored.filter((x) => typeof x === "string") : [];
+    const fresh = freshComments(entries, root, seen);
+    if (!fresh.length) return false;
+    writeJson(seenKey, [...seen, ...fresh.map((e) => e.id)].slice(-MAX_SEEN));
+    this.update(this.key, (ts) => [...ts, ...fresh.filter((e) => !ts.some((t) => t.id === e.id)).map((e) => agentThread(e, nameOf(e.from)))]);
+    return true;
   }
 
   /** @param {string} path */
