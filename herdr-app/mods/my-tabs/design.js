@@ -10,6 +10,8 @@ export const EMPTY_SCENE = JSON.stringify(
 
 const isCoordinator = (t) => t?.labels?.role === "coordinator";
 
+const hasOwnDrawing = (t) => Boolean(t?.labels?.design) && !isCoordinator(t);
+
 /** The coordinator a terminal stands for: itself when it is one, else the one in its `coord` label. */
 function coordinatorOf(terminal, terminals) {
   if (isCoordinator(terminal)) return terminal;
@@ -18,15 +20,19 @@ function coordinatorOf(terminal, terminals) {
 }
 
 /**
- * The coordinator for what is focused, or null. A focused mod pane (the drawing itself) has no terminal,
- * so then the terminals shown in the focused tab decide, a coordinator before a child.
+ * The terminal whose drawing the button acts on, or null: a child with its own `design` label, else its coordinator.
+ * A focused mod pane (the drawing itself) has no terminal, so then the terminals shown in the focused tab decide,
+ * a child with its own drawing first, then a coordinator, then any child's coordinator.
  */
 export function designTarget(focused, terminals, panes) {
   if (!focused) return null;
   const by = (address) => terminals.find((t) => t.address === address);
-  if (focused.terminal) return coordinatorOf(by(focused.terminal), terminals);
+  if (focused.terminal) {
+    const own = by(focused.terminal);
+    return hasOwnDrawing(own) ? own : coordinatorOf(own, terminals);
+  }
   const shown = panes.filter((p) => p.tab === focused.tab && p.terminal).map((p) => by(p.terminal)).filter(Boolean);
-  return shown.find(isCoordinator) ?? shown.map((t) => coordinatorOf(t, terminals)).find(Boolean) ?? null;
+  return shown.find(hasOwnDrawing) ?? shown.find(isCoordinator) ?? shown.map((t) => coordinatorOf(t, terminals)).find(Boolean) ?? null;
 }
 
 /** The drawing for a coordinator without a `design` label: designs/<session name, else address>.excalidraw in its space's knowledge dir. */

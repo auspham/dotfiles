@@ -24,6 +24,16 @@ assert.equal(designTarget(at(null, "a"), terminals, drawn), coord, "a focused dr
 assert.equal(designTarget(at(null, "b"), terminals, drawn), coord, "a focused mod pane beside a child targets that child's coordinator");
 assert.equal(designTarget(at(null, "c"), terminals, drawn), null, "a focused mod pane beside no agent has no target");
 
+const drawer = { address: "t5", labels: { role: "child", coord: "t1", design: "/h/t5.excalidraw" } };
+const blank = { address: "t6", labels: { role: "child", coord: "t1", design: "" } };
+const withOwn = [...terminals, drawer, blank];
+const ownPanes = [...panes, { pane: "p5", tab: "e", terminal: "t5" }, { pane: "p6", tab: "f", terminal: "t6" }, { pane: "p7", tab: "g", terminal: "t5" }, { pane: "p8", tab: "g", terminal: "t1" }];
+assert.equal(designTarget(at("t5"), withOwn, ownPanes), drawer, "a focused child with its own drawing targets itself");
+assert.equal(designTarget(at("t6"), withOwn, ownPanes), coord, "a focused child with an empty design label targets its coordinator");
+assert.equal(designTarget(at(null, "e"), withOwn, ownPanes), drawer, "a focused mod pane beside a child with its own drawing targets that child");
+assert.equal(designTarget(at(null, "f"), withOwn, ownPanes), coord, "a focused mod pane beside a child without a drawing targets its coordinator");
+assert.equal(designTarget(at(null, "g"), withOwn, ownPanes), drawer, "a shown child with its own drawing wins over the coordinator in the tab");
+
 assert.equal(defaultDesignFile("/h", coord, "a-pham-03"), "/h/.claude/coordinator/spaces/sp1/designs/a-pham-03.excalidraw", "the default drawing is named after the session");
 assert.equal(defaultDesignFile("/h", coord, null), "/h/.claude/coordinator/spaces/sp1/designs/t1.excalidraw", "an unnamed session's drawing is named after its terminal");
 assert.equal(defaultDesignFile("/h", coord, "../x"), "/h/.claude/coordinator/spaces/sp1/designs/t1.excalidraw", "a session name that could escape the folder is not used");
