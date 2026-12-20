@@ -378,4 +378,11 @@ printf '{"spaces":[{"tabs":[{"id":"tbq3","terminals":[{"terminal":"q3","pane":"p
 calls | grep -qx "herdr-app do tab.close --id tbq3" || fail "a coordinator alone in its tab has its tab closed"
 calls | grep -q "pane.close" && fail "and no pane is closed separately"
 
+# A Hermes coordinator has no SendMessage: its child is told to report by typing into its terminal.
+printf '{"address":"t7","status":{"app":"hermes"},"labels":{"herdr.space":"spA"}}' > "$fx/t7.json"
+: > "$root/calls.log"
+TEST_ME=t7 run spawn hermes-kid "Task" >/dev/null
+calls | grep -qF "hc send t7 '[child hermes-kid] <your report>'" || { dump; fail "a child of a Hermes coordinator is told to report with hc send"; }
+calls | grep -q 'with SendMessage' && { dump; fail "a child of a Hermes coordinator is not told to use SendMessage"; }
+
 echo "hcoord: all checks passed"

@@ -281,4 +281,12 @@ out=$(run UserPromptSubmit s1 | context)
 grep -q 'Coordinator mode is now off' <<<"$out" || fail "a coordinator is told when the mode goes off"
 [ -z "$(run UserPromptSubmit s1)" ] || fail "and only once"
 
+# A child of a Hermes coordinator reports by typing into its terminal: SendMessage cannot reach Hermes.
+reset
+terminal t1 spA s1 "task work" /w/wt child t2; write_session s1 child-agent busy 100
+printf '{"address":"t2","status":{"app":"hermes"},"labels":{"herdr.space":"spA","role":"coordinator"}}' > "$fx/t2.json"
+out=$(HERDR_ROLE=child HERDR_COORD=t2 run SessionStart s1 | context)
+grep -qF "hc send t2 '[child <your task name>] <message>'" <<<"$out" || fail "a child of a Hermes coordinator is told to report with hc send"
+grep -q 'use SendMessage to tell the coordinator' <<<"$out" && fail "a child of a Hermes coordinator is not told to use SendMessage"
+
 echo "herdr-team-context: all checks passed"

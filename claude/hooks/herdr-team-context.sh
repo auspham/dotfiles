@@ -70,6 +70,8 @@ if [ "$role" = child ] && [ -n "${HERDR_COORD_NAME:-}" ] && [ "$coord_terminal" 
   coord_name="$HERDR_COORD_NAME"; coord_socket="${HERDR_COORD_SOCKET:-}"
 fi
 owner_terminal=$(jq -r '.owner' <<<"$own")
+coord_app=""
+[ "$role" != child ] || coord_app=$(hc get "$coord_terminal" --json 2>/dev/null | jq -r '.status.app // empty' 2>/dev/null)
 
 # Each listed coordinator is followed by its children, indented; then children of this agent or of an
 # absent coordinator; then everyone else.
@@ -92,7 +94,7 @@ if [ -n "$roster" ] || [ "$role" = coordinator ] || [ "$role" = child ]; then
   context="You are one of several Claude agents sharing the herdr space \"$space_name\". You are ${own_name:-unnamed} (terminal $HC_TERMINAL_ID)."
   [ -z "$roster" ] || context+=$'\n'"Peers right now (status as of when this was written; ListAgents shows it live):"$'\n'"$roster"
   case "$role" in
-    child) context+=$'\n'"$(child_protocol "$coord_name" "$coord_terminal" "$(name_of "$owner_terminal")" "$owner_terminal" "$coord_socket")"$'\n'"$(notes_pointer "$spaces_dir/$space/notes.md")" ;;
+    child) context+=$'\n'"$(child_protocol "$coord_name" "$coord_terminal" "$(name_of "$owner_terminal")" "$owner_terminal" "$coord_socket" "$coord_app")"$'\n'"$(notes_pointer "$spaces_dir/$space/notes.md")" ;;
     coordinator)
       prefs=""; [ ! -f "$preferences" ] || prefs=$(head -c 3000 "$preferences")
       others=$(jq -r --argjson reg "$registry" 'map(select(.role == "coordinator") | "\($reg[.session].name // "unnamed") [\(.address)]") | join(", ")' <<<"$live")

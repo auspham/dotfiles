@@ -43,6 +43,8 @@ terminal:
   cwd: .
   timeout: 180
   env_passthrough: []
+  client_env_passthrough:
+    - HC_TERMINAL_ID
   shell_init_files: []
   auto_source_bashrc: true
   docker_forward_env: []
@@ -571,6 +573,7 @@ plugins:
     - github-copilot
     - google
     - herdr-agent-state
+    - herdr-team
   disabled: []
 session_reset:
   at_hour: 4
@@ -613,6 +616,7 @@ known_builtin_toolsets:
     - web
     - x_search
 _left_core_installed:
+  - agent-importers
   - github-copilot
 _default_plugins_installed:
   - google

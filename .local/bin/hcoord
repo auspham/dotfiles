@@ -95,7 +95,12 @@ cmd_spawn() {
   argv=$(jq -cn --arg me "$me" --arg model "$model" --arg effort "$effort" --arg cname "$cname" --arg sock "$sock" \
     '["env", "HERDR_ROLE=child", "HERDR_COORD=\($me)"] + (if $cname == "" then [] else ["HERDR_COORD_NAME=\($cname)"] end) + (if $sock == "" then [] else ["HERDR_COORD_SOCKET=\($sock)"] end)
       + ["claude"] + (if $model == "" then [] else ["--model", $model] end) + (if $effort == "" then [] else ["--effort", $effort] end)')
-  message="$task"$'\n\n'"You work in your own git worktree on branch agent/$name, started from $base. Stay inside this folder. Commit your work on that branch when it is done (signed off, Conventional Commits). When you finish or get stuck, tell your coordinator with SendMessage. $(coordinator_addresses "$cname" "$sock")"
+  local report="tell your coordinator with SendMessage. $(coordinator_addresses "$cname" "$sock")"
+  # A Hermes coordinator has no SendMessage: text typed into its terminal reaches it as a message.
+  if [ "$(hc get "$me" --json 2>/dev/null | jq -r '.status.app // empty')" = hermes ]; then
+    report="tell your coordinator: it is a Hermes agent, which SendMessage cannot reach, so run hc send $me '[child $name] <your report>'."
+  fi
+  message="$task"$'\n\n'"You work in your own git worktree on branch agent/$name, started from $base. Stay inside this folder. Commit your work on that branch when it is done (signed off, Conventional Commits). When you finish or get stuck, $report"
   # Without --space the tab opens in whichever space is focused, which is not necessarily the coordinator's.
   local space; space=$(label_of "$me" herdr.space)
   [ -n "$space" ] || die "cannot tell which herdr space this terminal is in"
