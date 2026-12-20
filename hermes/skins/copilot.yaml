@@ -1,0 +1,42 @@
+name: copilot
+description: Clean minimal style inspired by GitHub Copilot CLI — yellow accents, no clutter
+
+colors:
+  banner_border: "#FFD700"
+  banner_title: "#FFD700"
+  banner_accent: "#FFD700"
+  banner_dim: "#808080"
+  banner_text: "#E0E0E0"
+  ui_accent: "#FFD700"
+  ui_label: "#FFD700"
+  ui_ok: "#4caf50"
+  ui_error: "#ef5350"
+  ui_warn: "#ffa726"
+  prompt: "#FFFFFF"
+  input_rule: "#444444"
+  response_border: "#FFD700"
+  session_label: "#FFD700"
+  session_border: "#555555"
+
+spinner:
+  waiting_faces:
+    - "●"
+    - "○"
+  thinking_faces:
+    - "●"
+    - "○"
+  thinking_verbs:
+    - "Thinking"
+    - "Working"
+    - "Processing"
+
+branding:
+  agent_name: "Hermes"
+  welcome: ""
+  goodbye: "Goodbye!"
+  response_label: "Hermes"
+  response_symbol: "●"
+  prompt_symbol: "❯ "
+  help_header: "Commands"
+
+tool_prefix: " "
