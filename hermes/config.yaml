@@ -574,6 +574,7 @@ plugins:
     - google
     - herdr-agent-state
     - herdr-team
+    - claude-usage
   disabled: []
 session_reset:
   at_hour: 4

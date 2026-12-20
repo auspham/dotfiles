@@ -1,0 +1,3 @@
+name: claude-usage
+version: "1.0"
+description: Keep ~/.cache/claude/limits.json current while Hermes runs on a Claude subscription, for the herdr claude-usage mod
