@@ -144,6 +144,7 @@
   },
   "project_panel": {
     "entry_spacing": "standard",
+    "folder_indicator": "both",
     "dock": "right",
     "auto_reveal_entries": true
   },
