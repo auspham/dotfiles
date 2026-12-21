@@ -1,0 +1,46 @@
+{
+  "vim.leader": "<space>",
+  "vim.smartRelativeLine": true,
+  "vim.useSystemClipboard": false,
+  "vim.handleKeys": {
+    "<C-h>": false,
+    "<C-j>": false,
+    "<C-k>": false,
+    "<C-l>": false,
+    "<C-b>": false,
+    "<C-a>": false,
+    "<C-c>": false,
+    "<C-v>": false,
+    "<C-f>": false,
+    "<C-s>": false
+  },
+  "vim.insertModeKeyBindings": [
+    { "before": ["j", "k"], "after": ["<Esc>"] }
+  ],
+  "vim.normalModeKeyBindingsNonRecursive": [
+    { "before": ["g", "r", "r"], "commands": ["editor.action.goToReferences"] },
+    { "before": ["g", "r", "s"], "commands": ["workbench.action.findInFiles"] },
+    { "before": ["g", "r", "i"], "commands": ["editor.action.goToImplementation"] },
+    { "before": ["g", "r", "d"], "commands": ["editor.action.revealDefinition"] },
+    { "before": ["g", "r", "t"], "commands": ["editor.action.goToTypeDefinition"] },
+    { "before": ["g", "r", "D"], "commands": ["editor.action.revealDeclaration"] },
+    { "before": ["g", "r", "n"], "commands": ["editor.action.rename"] },
+    { "before": ["g", "r", "a"], "commands": ["editor.action.quickFix"] },
+    { "before": ["g", "r", "c"], "commands": ["references-view.showIncomingCalls"] },
+    { "before": ["g", "r", "o"], "commands": ["references-view.showOutgoingCalls"] },
+    { "before": ["<leader>", "s", "g"], "commands": ["workbench.action.quickTextSearch"] },
+    { "before": ["<leader>", "p"], "commands": ["editor.action.formatDocument"] },
+    { "before": ["<leader>", "<leader>"], "commands": ["workbench.action.quickOpen"] },
+    { "before": ["<leader>", "v"], "commands": ["workbench.action.splitEditorRight"] },
+    { "before": ["<leader>", "h"], "commands": ["workbench.action.splitEditorDown"] },
+    { "before": ["<leader>", "w"], "commands": ["workbench.action.closeActiveEditor"] },
+    { "before": ["<leader>", "l"], "commands": ["workbench.action.focusPreviousGroup"] },
+    { "before": ["<leader>", "e"], "commands": ["workbench.view.explorer"] }
+  ],
+  "vim.visualModeKeyBindingsNonRecursive": [
+    { "before": ["J"], "commands": ["editor.action.moveLinesDownAction"] },
+    { "before": ["K"], "commands": ["editor.action.moveLinesUpAction"] }
+  ],
+  "search.seedWithNearestWord": true,
+  "workbench.sideBar.location": "right"
+}
