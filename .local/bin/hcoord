@@ -29,7 +29,7 @@ label_of() { hc get "$1" --json | jq -r --arg k "$2" '.labels[$k] // empty'; }
 
 # What a space with nothing saved runs children on; the Team panel's settings.js and the role hook keep the same defaults.
 # A function, not an associative array, because macOS ships bash 3.2.
-pick_default() { case "$1" in model) echo claude-sonnet-5-5 ;; effort) echo medium ;; esac; }
+pick_default() { case "$1" in model) echo claude-sonnet-5-6 ;; effort) echo medium ;; esac; }
 
 # What the user picked in the Team panel for this space (model or effort); a saved "" means Claude's own default.
 picked() {

@@ -8,7 +8,9 @@ export const MODELS = [
   { id: "", label: "Default" },
   { id: "claude-haiku-5-5", label: "Haiku 5.5" },
   { id: "claude-sonnet-5-5", label: "Sonnet 5.5" },
+  { id: "claude-sonnet-5-6", label: "Sonnet 5.6" },
   { id: "claude-opus-5-5", label: "Opus 5.5" },
+  { id: "claude-opus-5-6", label: "Opus 5.6" },
   { id: "claude-fable-5-2", label: "Fable 5.2" },
 ];
 
@@ -23,7 +25,7 @@ export const EFFORTS = [
 ];
 
 /** What a space with nothing saved gets; the role hook and hcoord's picked() keep the same defaults in bash. */
-const DEFAULTS = { enabled: true, model: "claude-sonnet-5-5", effort: "medium" };
+const DEFAULTS = { enabled: true, model: "claude-sonnet-5-6", effort: "medium" };
 
 const allowed = (options, id) => (options.some((o) => o.id === id) ? id : "");
 

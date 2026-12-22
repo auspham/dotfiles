@@ -84,7 +84,7 @@ assert.equal(childSummary(kids(["working", "pending"], ["working", "pending"], [
 assert.equal(childSummary(kids(["idle", "approved"])), "1 child, nothing waiting");
 assert.equal(childSummary(kids(["idle", "changes"])), "1 child, nothing waiting", "a child sent back is not waiting for review");
 
-const fresh = { enabled: true, model: "claude-sonnet-5-5", effort: "medium" };
+const fresh = { enabled: true, model: "claude-sonnet-5-6", effort: "medium" };
 assert.deepEqual(settingsFor(parseSettings(""), "spA"), fresh, "a space with no entry is on with sonnet and medium");
 assert.deepEqual(settingsFor(parseSettings("{ nope"), "spA"), fresh, "a broken file means no space has saved settings");
 assert.deepEqual(settingsFor({ spA: { model: "claude-opus-5-5" } }, "spA"), { ...fresh, model: "claude-opus-5-5" }, "a missing key takes its default");
