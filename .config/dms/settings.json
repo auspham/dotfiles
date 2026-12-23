@@ -138,6 +138,7 @@
       "hoverPopouts": false,
       "hoverPopoutDelay": 150,
       "island": true,
+      "islandNotificationPopups": true,
       "followInterfaceStyle": true,
       "widgetFollowInterfaceStyle": true,
       "islandCompactThickness": 38,
