@@ -1,7 +1,7 @@
 {
   "currentThemeName": "blue",
   "niriLayoutRadiusOverride": 16,
-  "mouseAccelSpeed": -0.2,
+  "mouseAccelSpeed": -0.4,
   "blurEnabled": true,
   "blurWallpaperOnOverview": true,
   "appIdSubstitutions": [],
@@ -47,6 +47,10 @@
         {
           "id": "runningApps",
           "enabled": true
+        },
+        {
+          "id": "colorPicker",
+          "enabled": true
         }
       ],
       "centerWidgets": [
@@ -57,6 +61,10 @@
       "rightWidgets": [
         {
           "id": "dankPomodoroTimer",
+          "enabled": true
+        },
+        {
+          "id": "binauralBeat",
           "enabled": true
         },
         {
@@ -300,5 +308,7 @@
   "showSeconds": true,
   "showWeekNumber": false,
   "useAutoLocation": true,
-  "clockDateFormat": "ddd d MMM yyyy"
+  "clockDateFormat": "ddd d MMM yyyy",
+  "displayProfileAutoSelect": true,
+  "displayNameMode": "model"
 }
