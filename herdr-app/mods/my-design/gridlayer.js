@@ -15,9 +15,8 @@ function linesPath(set, size, dashed) {
   return (dashed ? b.dash_array([3 * set.width, 2 + set.width]) : b).build();
 }
 
-/** The grid over the pane, or null when it is off or shows no lines. @param {import("./grid.js").Grid} grid @param {import("./view.js").View} view @param {{ width: number, height: number }} size */
+/** The grid over the pane. @param {import("./grid.js").Grid} grid @param {import("./view.js").View} view @param {{ width: number, height: number }} size */
 export function drawGrid(grid, view, size) {
-  if (!grid.on) return null;
   const lines = gridLines(view, size, grid);
   const kinds = [["minor", MINOR, true], ["strong", STRONG, false]].filter(([kind]) => lines[kind].xs.length + lines[kind].ys.length > 0);
   const painted = kinds.map(([kind, color, dashed]) => window.paint_path(linesPath(lines[kind], size, dashed), tint(color)).absolute().left(0).top(0).size_full());

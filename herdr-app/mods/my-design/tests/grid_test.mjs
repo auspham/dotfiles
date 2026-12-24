@@ -1,16 +1,18 @@
 import assert from "node:assert/strict";
-import { parseGrid, isGridKey, gridLines } from "../grid.js";
+import { parseGrid, chooseGrid, isGridKey, gridLines } from "../grid.js";
 import { parseScene } from "../scene.js";
-import { writeAppState } from "../write.js";
 
 const key = (k, modifiers = {}) => ({ key: k, modifiers: { control: false, platform: false, alt: false, shift: false, ...modifiers } });
-const grid = { on: true, size: 20, step: 5 };
+const grid = { size: 20, step: 5 };
 const pane = { width: 300, height: 200 };
 
-assert.deepEqual(parseGrid({}), { on: false, size: 20, step: 5 }, "a file with no grid settings has it off, with Excalidraw's size 20 and step 5");
-assert.deepEqual(parseGrid({ gridModeEnabled: true, gridSize: 10, gridStep: 2 }), { on: true, size: 10, step: 2 }, "the file's grid size and step are used");
-assert.deepEqual(parseGrid({ gridModeEnabled: "yes", gridSize: -4, gridStep: "x" }), { on: false, size: 20, step: 5 }, "a bad value falls back to the default");
-assert.equal(parseScene(JSON.stringify({ elements: [], appState: { gridModeEnabled: true } })).scene.grid.on, true, "the scene carries the grid state of the file");
+assert.deepEqual(parseGrid({}), { size: 20, step: 5 }, "a file with no grid settings gets Excalidraw's size 20 and step 5");
+assert.deepEqual(parseGrid({ gridModeEnabled: true, gridSize: 10, gridStep: 2 }), { size: 10, step: 2 }, "the file's grid size and step are used and its gridModeEnabled is not");
+assert.deepEqual(parseGrid({ gridSize: -4, gridStep: "x" }), { size: 20, step: 5 }, "a bad value falls back to the default");
+assert.deepEqual(parseScene(JSON.stringify({ elements: [], appState: { gridModeEnabled: true, gridSize: 10 } })).scene.grid, { size: 10, step: 5 }, "the scene carries the file's grid spacing, not whether the grid shows");
+
+assert.equal(chooseGrid(undefined), false, "with nothing picked the grid is off");
+assert.deepEqual([chooseGrid(true), chooseGrid(false)], [true, false], "the person's pick turns it on or off");
 
 assert.deepEqual([isGridKey(key("'", { platform: true }), true), isGridKey(key("'", { control: true }), false)], [true, true], "Cmd+' on a Mac and Ctrl+' elsewhere toggle the grid");
 assert.deepEqual([isGridKey(key("'", { control: true }), true), isGridKey(key("'", { platform: true }), false), isGridKey(key("'"), true), isGridKey(key("'", { platform: true, shift: true }), true), isGridKey(key("a", { platform: true }), true)], [false, false, false, false, false], "other chords do not");
@@ -40,35 +42,10 @@ assert.deepEqual([isGridKey(key("'", { control: true }), true), isGridKey(key("'
   assert.equal(gridLines({ x: 0, y: 0, zoom: 0.1 }, pane, grid).strong.width, 0.4, "far out a strong line is thinner than 1 px");
 }
 {
-  const { strong, minor } = gridLines({ x: 0, y: 0, zoom: 1 }, pane, { on: true, size: 20, step: 1 });
+  const { strong, minor } = gridLines({ x: 0, y: 0, zoom: 1 }, pane, { size: 20, step: 1 });
   assert.equal(strong.xs.length + strong.ys.length, 0, "a step of 1 has no strong lines");
   assert.equal(minor.xs.length, 16, "and every line is minor");
-  assert.equal(gridLines({ x: 0, y: 0, zoom: 1 }, pane, { on: true, size: 50, step: 2 }).strong.xs[1], 100.5, "the file's size and step set the lines");
+  assert.equal(gridLines({ x: 0, y: 0, zoom: 1 }, pane, { size: 50, step: 2 }).strong.xs[1], 100.5, "the file's size and step set the lines");
 }
 
-{
-  const text = JSON.stringify({ type: "excalidraw", elements: [{ id: "a", type: "rectangle", x: 1 }], appState: { viewBackgroundColor: "#fff", gridSize: 20 }, files: { f: 1 } });
-  const file = { text, reads: 0 };
-  const io = { readTextFile: async () => file.text, writeTextFile: async (_p, next, expected) => { if (expected !== file.text) throw new Error("stale"); file.text = next; } };
-  await writeAppState("/d.excalidraw", { gridModeEnabled: true }, io);
-  const after = JSON.parse(file.text), before = JSON.parse(text);
-  assert.deepEqual(after.appState, { ...before.appState, gridModeEnabled: true }, "the toggle sets gridModeEnabled and keeps the other appState fields");
-  assert.deepEqual([after.elements, after.files], [before.elements, before.files], "the elements and files are left as they were");
-  await writeAppState("/d.excalidraw", { gridModeEnabled: false }, io);
-  assert.equal(JSON.parse(file.text).appState.gridModeEnabled, false, "turning it off writes false");
-}
-{
-  const text = JSON.stringify({ elements: [] });
-  const file = { text, raced: false };
-  const io = {
-    readTextFile: async () => file.text,
-    writeTextFile: async (_p, next, expected) => {
-      if (!file.raced) { file.raced = true; file.text = JSON.stringify({ elements: [{ id: "n" }] }); }
-      if (expected !== file.text) throw new Error("stale");
-      file.text = next;
-    },
-  };
-  await writeAppState("/d.excalidraw", { gridModeEnabled: true }, io);
-  assert.deepEqual(JSON.parse(file.text), { elements: [{ id: "n" }], appState: { gridModeEnabled: true } }, "a file changed between read and write is read again and its change kept");
-}
 console.log("grid ok");

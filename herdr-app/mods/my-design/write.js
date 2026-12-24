@@ -36,19 +36,6 @@ async function readDoc(path, io) {
   return { text, doc };
 }
 
-/**
- * Sets fields of the file's appState and nothing else, read fresh and written only if unchanged since, retried once as writeElements is.
- * @param {string} path @param {Record<string, unknown>} patch @param {FileIO} io
- */
-export async function writeAppState(path, patch, io) {
-  const attempt = async () => {
-    const { text, doc } = await readDoc(path, io);
-    const appState = { ...(isObject(doc.appState) ? doc.appState : {}), ...patch };
-    await io.writeTextFile(path, JSON.stringify({ ...doc, appState }, null, 2), text);
-  };
-  try { await attempt(); } catch { await attempt(); }
-}
-
 async function mergeAndWrite(path, changed, io, layer) {
   const { text, doc } = await readDoc(path, io);
   const { elements, ...result } = mergeElements(doc.elements, changed, Date.now(), layer);

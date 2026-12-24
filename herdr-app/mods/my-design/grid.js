@@ -1,6 +1,6 @@
-// Excalidraw's grid: which lines a view shows and how the file spells it. Lines only, no snapping. Pure: no herdr imports, so node can test it.
+// Excalidraw's grid: which lines a view shows and how the file spells their spacing. Lines only, no snapping. Pure: no herdr imports, so node can test it.
 
-/** @typedef {{ on: boolean, size: number, step: number }} Grid */
+/** @typedef {{ size: number, step: number }} Grid */
 /** @typedef {{ xs: number[], ys: number[], width: number }} LineSet pane px positions and the stroke width in px */
 
 // Excalidraw's DEFAULT_GRID_SIZE and DEFAULT_GRID_STEP.
@@ -11,12 +11,14 @@ const MIN_MINOR_GAP = 10;
 
 const positive = (v, fallback) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : fallback);
 
-/** The grid of a file's appState; a file without gridModeEnabled has it off. @param {Record<string, unknown>} appState @returns {Grid} */
+/** The grid's spacing from a file's appState. @param {Record<string, unknown>} appState @returns {Grid} */
 export const parseGrid = (appState) => ({
-  on: appState.gridModeEnabled === true,
   size: positive(appState.gridSize, DEFAULT_SIZE),
   step: positive(appState.gridStep, DEFAULT_STEP),
 });
+
+/** Whether the grid shows: only once the person has turned it on. @param {unknown} pick */
+export const chooseGrid = (pick) => pick === true;
 
 /** Cmd+' on a Mac, Ctrl+' elsewhere, Excalidraw's key for the grid. @param {import("gpui-kit").KeyEvent} e @param {boolean} mac */
 export function isGridKey(e, mac) {

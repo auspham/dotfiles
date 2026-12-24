@@ -19,7 +19,7 @@ import { groupChanges, ungroupChanges } from "./group.js";
 import { lockChanges } from "./lock.js";
 import { linksOfAll } from "./links.js";
 import { openInZed } from "./zed.js";
-import { isDark, toggleTheme } from "./appearance.js";
+import { isDark, toggleTheme, toggleGrid } from "./appearance.js";
 import { isThemeKey } from "./theme.js";
 import { isGridKey } from "./grid.js";
 
@@ -58,7 +58,8 @@ export function menuKey(pane, e, cx) {
     return true;
   }
   if (pane.scene && isGridKey(e, isMac())) {
-    toggleGrid(pane, cx);
+    toggleGrid();
+    cx.notify();
     return true;
   }
   const id = pane.scene ? keyItem(e, isMac()) : null;
@@ -96,15 +97,10 @@ function runItem(pane, id, target, cx) {
     const lock = lockChanges(raw, ids);
     write(pane, lock.changes, lock.selected, cx);
   } else if (id === "theme") toggleTheme();
-  else if (id === "grid") toggleGrid(pane, cx);
+  else if (id === "grid") toggleGrid();
   else if (id === "selectAll") Object.assign(pane, { selected: selectAll(pane.scene.elements), editingGroup: null });
   else if (id === "openInZed") openInZed(linksOfAll(pane.scene.raw.filter((el) => ids.includes(el.id))));
   else if (id === "comment") return openCard(pane, ids[0], cx);
-  cx.notify();
-}
-
-function toggleGrid(pane, cx) {
-  pane.doc.setGrid(!pane.scene.grid.on, cx);
   cx.notify();
 }
 
