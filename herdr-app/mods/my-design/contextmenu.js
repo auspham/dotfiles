@@ -15,6 +15,7 @@ import { clipboardText, pasteChanges } from "./clipboard.js";
 import { copiedStyle, pasteStyleChanges } from "./styles.js";
 import { flipChanges } from "./flip.js";
 import { duplicateChanges } from "./duplicate.js";
+import { groupChanges, ungroupChanges } from "./group.js";
 import { lockChanges } from "./lock.js";
 import { linksOfAll } from "./links.js";
 import { openInZed } from "./zed.js";
@@ -36,8 +37,10 @@ export function openMenu(pane, e, cx) {
   if (pane.editor) closeEditor(pane, false, cx);
   closeCard(pane, cx);
   const p = toScene(pane.view, at);
-  const target = rightClickSelection(pane.scene.elements, stillThere(pane.scene.elements, pane.selected), p, pane.view.zoom);
+  const where = { point: p, zoom: pane.view.zoom, editing: pane.editingGroup };
+  const target = rightClickSelection(pane.scene.elements, stillThere(pane.scene.elements, pane.selected), where);
   pane.selected = target.selected;
+  pane.editingGroup = target.editing;
   pane.menu = { kind: target.kind, hit: target.hit, at: p, screen: at };
   cx.notify();
 }
@@ -80,10 +83,13 @@ function runItem(pane, id, target, cx) {
   if (id === "cut" || id === "delete") write(pane, deleteElements(raw, ids), [], cx);
   else if (id === "paste") paste(pane, target.at, cx);
   else if (id === "pasteStyles") write(pane, pasteStyleChanges(raw, ids, pane.copiedStyle), ids, cx);
-  else if (LAYER_MOVES[id]) pane.doc.edit(layerChanges(raw, ids, LAYER_MOVES[id]), cx, { ids, move: LAYER_MOVES[id] });
-  else if (id === "flipHorizontal" || id === "flipVertical") write(pane, flipChanges(raw, ids, id === "flipHorizontal" ? "horizontal" : "vertical"), ids, cx);
+  else if (LAYER_MOVES[id]) pane.doc.edit(layerChanges(raw, ids, LAYER_MOVES[id], pane.editingGroup), cx, { ids, move: LAYER_MOVES[id], editing: pane.editingGroup });
+  else if (id === "group" || id === "ungroup") {
+    const { changes, layer } = id === "group" ? groupChanges(raw, ids, pane.editingGroup) : ungroupChanges(raw, ids, pane.editingGroup);
+    if (changes.length) pane.doc.edit(changes, cx, layer);
+  } else if (id === "flipHorizontal" || id === "flipVertical") write(pane, flipChanges(raw, ids, id === "flipHorizontal" ? "horizontal" : "vertical"), ids, cx);
   else if (id === "duplicate") {
-    const copy = duplicateChanges(raw, ids);
+    const copy = duplicateChanges(raw, ids, pane.editingGroup);
     pane.doc.edit(copy.changes, cx, copy.layer);
     pane.selected = copy.selected;
   } else if (id === "lock") {
@@ -91,7 +97,7 @@ function runItem(pane, id, target, cx) {
     write(pane, lock.changes, lock.selected, cx);
   } else if (id === "theme") toggleTheme();
   else if (id === "grid") toggleGrid(pane, cx);
-  else if (id === "selectAll") pane.selected = selectAll(pane.scene.elements);
+  else if (id === "selectAll") Object.assign(pane, { selected: selectAll(pane.scene.elements), editingGroup: null });
   else if (id === "openInZed") openInZed(linksOfAll(pane.scene.raw.filter((el) => ids.includes(el.id))));
   else if (id === "comment") return openCard(pane, ids[0], cx);
   cx.notify();
@@ -113,6 +119,7 @@ function paste(pane, at, cx) {
   if (!pasted) return;
   write(pane, pasted.changes, pasted.selected, cx);
   pane.tool = "select";
+  pane.editingGroup = null;
 }
 
 /** The open menu at the right-click, or null. Presses on it stop there; one anywhere else closes it. @param {import("./main.js").default} pane */
@@ -121,7 +128,7 @@ export function drawMenu(pane) {
   if (!menu || !pane.scene) return null;
   const t = theme();
   const selected = pane.scene.raw.filter((el) => pane.selected.includes(el.id));
-  const rows = menuItems(menu.kind, selected, isMac(), isDark()).map((item, i) => (item === SEPARATOR ? separator(i, t) : row(pane, item, t)));
+  const rows = menuItems(menu.kind, selected, isMac(), { dark: isDark(), editing: pane.editingGroup }).map((item, i) => (item === SEPARATOR ? separator(i, t) : row(pane, item, t)));
   const list = div().id("context-menu").flex().flex_col().py(8).min_w(152).rounded(4).border(1).border_color(t.border).bg(t.popover).shadow_md()
     .on_mouse_down_out((_e, cx) => { pane.menu = null; cx.notify(); })
     .on_mouse_down("right", (_e, cx) => cx.stop_propagation())

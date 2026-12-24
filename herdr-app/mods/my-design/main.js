@@ -16,6 +16,7 @@ import { drawLayers } from "./layers.js";
 import { newOpacitySlider } from "./panel.js";
 import { DEFAULT_STYLE } from "./build.js";
 import { selectAll, selectWritten } from "./select.js";
+import { leaveGroup } from "./group.js";
 import { historyKey } from "./history.js";
 import { appZoom, local, press, pressMiddle, move, release } from "./pointer.js";
 import { arrowKeyAction, arrowKey, releaseModifiers } from "./arrowkeys.js";
@@ -39,6 +40,8 @@ export default class Design extends View {
     this.size = null;
     // The ids of the selected elements, in the order they were picked.
     this.selected = [];
+    // The group a double-click went into, whose elements are then picked one by one (group.js).
+    this.editingGroup = null;
     // A pan in progress, a move, draw or selection box in progress, and what is being typed.
     this.drag = null;
     this.gesture = null;
@@ -136,11 +139,11 @@ export default class Design extends View {
     else if (isLockKey(e)) this.toggleLock(cx);
     // Not while a drag is under way, as in Excalidraw.
     else if (e.key === "space" && !this.gesture) this.space = true;
-    else if (e.key === "a" && (e.modifiers.control || e.modifiers.platform) && this.scene) this.selected = selectAll(this.scene.elements);
+    else if (e.key === "a" && (e.modifiers.control || e.modifiers.platform) && this.scene) Object.assign(this, { selected: selectAll(this.scene.elements), editingGroup: null });
     else if ((e.key === "delete" || e.key === "backspace") && this.selected.length && this.scene) {
       this.doc.edit(deleteElements(this.scene.raw, this.selected), cx);
       this.selected = [];
-    } else if (e.key === "escape") this.selected = [];
+    } else if (e.key === "escape") Object.assign(this, leaveGroup(this.scene?.elements ?? [], this.selected, this.editingGroup));
     cx.notify();
   }
 
@@ -150,6 +153,7 @@ export default class Design extends View {
     cx.spawn(async (cx) => {
       const ids = await written;
       if (this.scene) this.selected = selectWritten(this.scene.elements, ids, this.selected);
+      if (ids.length) this.editingGroup = null;
       cx.notify();
     });
   }
@@ -165,7 +169,10 @@ export default class Design extends View {
     // Picking a tool while typing saves first, as the textarea losing focus does in Excalidraw.
     if (this.editor) closeEditor(this, false, cx);
     this.tool = tool;
-    if (tool !== "select") this.selected = [];
+    if (tool !== "select") {
+      this.selected = [];
+      this.editingGroup = null;
+    }
     cx.notify();
   }
 

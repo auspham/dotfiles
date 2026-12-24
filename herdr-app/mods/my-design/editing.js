@@ -104,7 +104,9 @@ export const savesTyping = (e) => e.key === "escape" || (e.key === "enter" && (e
 export function setLabel(elements, container, text, style) {
   const label = boundText(elements, container);
   if (!text.trim()) return label ? deleteElements(elements, [label.id]) : [];
-  const fitted = fitLabel({ ...(label ?? newText({ x: 0, y: 0 }, "", style, container.id)), originalText: text }, container);
+  // A new label joins its container's groups, as Excalidraw's does.
+  const added = () => ({ ...newText({ x: 0, y: 0 }, "", style, container.id), groupIds: container.groupIds ?? [] });
+  const fitted = fitLabel({ ...(label ?? added()), originalText: text }, container);
   const listed = label ? fitted.container : { ...fitted.container, boundElements: [...(container.boundElements ?? []), { type: "text", id: fitted.label.id }] };
   if (listed === container) return [fitted.label];
   const grew = fitted.container.width !== container.width || fitted.container.height !== container.height;

@@ -11,6 +11,7 @@ import { doubleClickEditor, textToolEditor } from "./editing.js";
 import { pressSelection, clickSelection, boxSelection, stillThere } from "./select.js";
 import { grabAt } from "./handles.js";
 import { closeCard } from "./comment.js";
+import { enterGroup, withGroups } from "./group.js";
 import { dragCardResize, endCardResize } from "./cardsize.js";
 
 // Event positions and sizes come in window px; the layout is in px at zoom 1.
@@ -39,6 +40,7 @@ export function press(pane, e, cx) {
     return cx.notify();
   }
   const p = toScene(pane.view, at);
+  if (e.click_count >= 2 && pane.tool === "select" && enter(pane, p)) return cx.notify();
   const hit = hitTest(pane.scene.elements, p, pane.view.zoom);
   const editor = editorAt(pane, hit, p, e);
   // Stopped here, or the root would take the keyboard back from the textarea once this handler returns.
@@ -53,14 +55,27 @@ export function press(pane, e, cx) {
   const grab = pane.tool === "select" ? grabAt(pane.scene.elements.filter((el) => selected.includes(el.id)), p, pane.view.zoom) : null;
   if (grab) pane.gesture = { ...newDrag(grab.kind, selected, p), ...grab, shift: e.modifiers.shift, alt: e.modifiers.alt };
   else if (pane.tool === "select") {
-    const chosen = pressSelection(pane.scene.elements, selected, { point: p, zoom: pane.view.zoom, shift: e.modifiers.shift });
+    const chosen = pressSelection(pane.scene.elements, selected, { point: p, zoom: pane.view.zoom, shift: e.modifiers.shift, editing: pane.editingGroup });
     pane.selected = chosen.selected;
+    pane.editingGroup = chosen.editing;
     pane.gesture = { ...newDrag(chosen.kind, chosen.selected, p), press: chosen };
   } else {
     pane.selected = [];
+    pane.editingGroup = null;
     pane.gesture = pane.tool === "eraser" ? newErase(pane.scene.elements, p, pane.view.zoom) : newDrag(pane.tool, [], p);
   }
   cx.notify();
+}
+
+// A double-click on a selected group goes into it and picks what it hit there, as in Excalidraw; false when it is on none.
+function enter(pane, p) {
+  const { elements } = pane.scene;
+  const hit = hitTest(elements, p, pane.view.zoom, pane.selected);
+  const group = enterGroup(elements, pane.selected, hit, pane.editingGroup);
+  if (!group) return false;
+  pane.editingGroup = group;
+  pane.selected = withGroups(elements, [hit], group);
+  return true;
 }
 
 // What a press opens for typing: the Text tool's text or label, or Selection's on a double-click; else null.
@@ -117,8 +132,10 @@ export function release(pane, cx) {
   const changes = g && pane.scene ? releaseChanges(pane.scene.raw, g, pane.style, pane.view.zoom) : [];
   if (changes.length) pane.doc.edit(changes, cx);
   // A click with Selection settles what it selects; a move keeps the selection it moved.
-  if (g?.press && !changes.length) pane.selected = clickSelection(pane.selected, g.press);
-  else if (changes.length && !EDITS.includes(g.kind)) {
+  if (g?.press && !changes.length) {
+    pane.selected = clickSelection(pane.scene.elements, pane.selected, g.press);
+    if (!pane.selected.length) pane.editingGroup = null;
+  } else if (changes.length && !EDITS.includes(g.kind)) {
     // Back on Selection, what was drawn is selected.
     pane.tool = toolAfter(pane.tool, pane.locked);
     pane.selected = pane.tool === "select" ? [changes[0].id] : [];

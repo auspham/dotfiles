@@ -24,9 +24,9 @@ const board = [src, srcLabel, dst, dstLabel, free];
   const press = pressSelection(scene, [], { point: { x: 50, y: 30 }, zoom: 1, shift: false });
   assert.deepEqual([press.selected, press.kind], [[], "box"], "a click on a locked box passes through it: nothing is selected or moved");
   assert.equal(selectAll(scene).includes("src"), false, "Select all leaves it out");
-  const right = rightClickSelection(scene, ["dst"], { x: 50, y: 30 }, 1);
+  const right = rightClickSelection(scene, ["dst"], { point: { x: 50, y: 30 }, zoom: 1 });
   assert.deepEqual([right.kind, right.selected], ["element", ["src"]], "a right-click on it selects it and opens the element menu, to unlock it");
-  assert.deepEqual(rightClickSelection(scene, ["src", "dst"], { x: 350, y: 50 }, 1).selected, ["src", "dst"], "a right-click on a selected element keeps the selection");
-  assert.equal(rightClickSelection(scene, [], { x: 900, y: 900 }, 1).kind, "canvas", "a right-click on empty canvas opens the canvas menu");
+  assert.deepEqual(rightClickSelection(scene, ["src", "dst"], { point: { x: 350, y: 50 }, zoom: 1 }).selected, ["src", "dst"], "a right-click on a selected element keeps the selection");
+  assert.equal(rightClickSelection(scene, [], { point: { x: 900, y: 900 }, zoom: 1 }).kind, "canvas", "a right-click on empty canvas opens the canvas menu");
 }
 console.log("lock ok");

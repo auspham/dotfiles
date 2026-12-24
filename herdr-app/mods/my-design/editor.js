@@ -5,6 +5,7 @@ import { Textarea } from "gpui-base";
 import { COMIC_SHANNS } from "./draw.js";
 import { toScreen } from "./view.js";
 import { toolAfter } from "./tools.js";
+import { withGroups } from "./group.js";
 import { startingText, wrapsWhileTyped, editChanges, selectedAfter } from "./editing.js";
 import { drawTyped, placeCaret } from "./typed.js";
 import { appZoom } from "./pointer.js";
@@ -58,7 +59,7 @@ export function closeEditor(pane, byKey, cx) {
   const changes = editChanges(pane.scene.raw, editor, text);
   pane.doc.edit(changes, cx);
   const after = selectedAfter(editor, changes, text);
-  if (byKey && pane.tool === "select") pane.selected = after ? [after] : [];
+  if (byKey && pane.tool === "select") pane.selected = after ? withGroups(pane.scene.elements, [after], pane.editingGroup) : [];
   cx.notify();
 }
 

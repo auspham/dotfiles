@@ -25,22 +25,22 @@ const byIds = (ids) => raw.filter((el) => ids.includes(el.id));
 {
   const p = press(["a", "b"], 250, 30);
   assert.deepEqual([p.selected, p.kind, p.added], [["a", "b"], "move", false], "a press on one of several selected keeps them all, to move them together");
-  assert.deepEqual(clickSelection(p.selected, p), ["b"], "let go without a drag, a plain click keeps only what it hit");
+  assert.deepEqual(clickSelection(elements, p.selected, p), ["b"], "let go without a drag, a plain click keeps only what it hit");
   const shifted = press(["a", "b"], 250, 30, true);
-  assert.deepEqual(clickSelection(shifted.selected, shifted), ["a"], "Shift-click on a selected element takes it off");
+  assert.deepEqual(clickSelection(elements, shifted.selected, shifted), ["a"], "Shift-click on a selected element takes it off");
   const added = press(["a"], 250, 30, true);
-  assert.deepEqual(clickSelection(added.selected, added), ["a", "b"], "Shift-click does not take off what the same press just added");
+  assert.deepEqual(clickSelection(elements, added.selected, added), ["a", "b"], "Shift-click does not take off what the same press just added");
 }
 {
   const inside = press(["a", "b"], 150, 30);
   assert.deepEqual([inside.selected, inside.kind], [["a", "b"], "move"], "a press on empty space inside the box around several keeps them, to move them");
-  assert.deepEqual(clickSelection(inside.selected, inside), [], "and a click there clears them");
+  assert.deepEqual(clickSelection(elements, inside.selected, inside), [], "and a click there clears them");
   assert.equal(press(["a"], 150, 30).kind, "box", "one selected element has no such box: empty space starts a selection box");
 }
 {
   const empty = press(["a"], 150, 300);
   assert.deepEqual([empty.selected, empty.kind], [[], "box"], "a press on empty canvas clears the selection and starts a box");
-  assert.deepEqual(clickSelection(empty.selected, empty), [], "a click there leaves nothing selected");
+  assert.deepEqual(clickSelection(elements, empty.selected, empty), [], "a click there leaves nothing selected");
   assert.deepEqual(press(["a"], 150, 300, true).selected, ["a"], "Shift-press on empty canvas keeps the selection");
 }
 {

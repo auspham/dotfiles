@@ -10,7 +10,7 @@ assert.deepEqual(names(menuItems("element", [box], true)), [
   "Flip horizontal", "Flip vertical", "|", "Duplicate", "Lock", "|", "Comment", "|", "Delete",
 ], "the element menu lists master's items in master's order and groups, Comment alone before Delete");
 assert.deepEqual(names(menuItems("canvas", [], true)), ["Paste", "|", "Select all", "|", "Toggle grid", "Dark mode"], "the canvas menu has Paste, Select all, the grid and the theme, and no Comment");
-assert.equal(names(menuItems("canvas", [], true, true)).at(-1), "Light mode", "the theme item offers Light mode while the pane is dark");
+assert.equal(names(menuItems("canvas", [], true, { dark: true })).at(-1), "Light mode", "the theme item offers Light mode while the pane is dark");
 assert.deepEqual([true, false].map((mac) => menuItems("canvas", [], mac).find((item) => item.id === "grid").shortcut), ["Cmd+'", "Ctrl+'"], "the grid item shows Cmd+' on a Mac and Ctrl+' elsewhere");
 assert.equal(menuItems("canvas", [], true).at(-1).shortcut, "Option+Shift+D", "the theme item shows Alt+Shift+D, as Option on a Mac");
 assert.deepEqual(names(menuItems("element", [box, { ...box, id: "b" }], true)).slice(-3), ["Lock", "|", "Delete"], "with several selected there is no Comment, since a thread is on one element");

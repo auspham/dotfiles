@@ -12,7 +12,7 @@ const VERTICAL_ALIGNS = ["top", "middle", "bottom"];
 /**
  * @typedef {{ id: string, type: string, x: number, y: number, width: number, height: number,
  *   strokeColor: string, backgroundColor: string | null, strokeWidth: number, strokeStyle: string,
- *   opacity: number, roundness: { type: number, value: number | null } | null, version: number, versionNonce: number, locked: boolean,
+ *   opacity: number, roundness: { type: number, value: number | null } | null, version: number, versionNonce: number, locked: boolean, groupIds: string[],
  *   points?: [number, number][], pressures?: number[], simulatePressure?: boolean, startArrowhead?: string | null, endArrowhead?: string | null, elbowed?: boolean,
  *   text?: string, fontSize?: number, fontFamily?: number, textAlign?: string, verticalAlign?: string,
  *   lineHeight?: number, containerId?: string | null, name?: string | null }} Element
@@ -55,7 +55,7 @@ export function applyChanges(scene, changed, layer = null) {
   const merged = [...scene.raw.map((el) => byId.get(el.id) ?? el), ...changed.filter((el) => !known.has(el.id))];
   const live = merged.filter((el) => el.isDeleted !== true);
   // A move steps the elements; a layer with places puts each right after the element it names, as Duplicate does.
-  const raw = !layer ? live : layer.move ? moveLayers(live, layer.ids, layer.move) : restorePlaces(live, layer.ids, layer.places);
+  const raw = !layer ? live : layer.move ? moveLayers(live, layer.ids, layer.move, layer.editing) : restorePlaces(live, layer.ids, layer.places);
   const parsed = new Map(scene.elements.map((el) => [el.id, el]));
   const elements = raw.map((el) => (byId.has(el.id) ? parseElement(el) : parsed.get(el.id) ?? null)).filter((el) => el !== null);
   return { ...scene, raw, elements };
@@ -88,6 +88,7 @@ export function parseElement(raw) {
     opacity: Math.min(100, Math.max(0, num(raw.opacity, 100))),
     roundness: parseRoundness(raw.roundness),
     version: num(raw.version, 1), versionNonce: num(raw.versionNonce, 0), locked: raw.locked === true,
+    groupIds: Array.isArray(raw.groupIds) ? raw.groupIds.filter((id) => typeof id === "string") : [],
   };
   if (el.type === "freedraw") return { ...el, ...parseFreedraw(raw) };
   if (LINEAR.includes(el.type)) return { ...el, ...parseLinear(raw) };

@@ -42,7 +42,8 @@ function setStyle(pane, change, cx) {
 
 function moveSelected(pane, move, cx) {
   if (!pane.selected.length || !pane.scene) return;
-  pane.doc.edit(layerChanges(pane.scene.raw, pane.selected, move), cx, { ids: pane.selected, move });
+  const editing = pane.editingGroup;
+  pane.doc.edit(layerChanges(pane.scene.raw, pane.selected, move, editing), cx, { ids: pane.selected, move, editing });
   cx.notify();
 }
 

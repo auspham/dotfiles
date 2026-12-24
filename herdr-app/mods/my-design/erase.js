@@ -1,6 +1,7 @@
 // The eraser: which elements a drag passes over, how they look until release, and the one edit that deletes them. Also what any gesture shows while dragging and changes on release. Pure: no herdr imports, so node can test it.
 
 import { hitAll } from "./hit.js";
+import { withGroups } from "./group.js";
 import { boundText, deleteElements, dragChanges, isDrag } from "./edit.js";
 import { resizeOne } from "./resize.js";
 import { scaleMany } from "./scale.js";
@@ -11,7 +12,7 @@ const STEP_PX = 4;
 // Excalidraw's ELEMENT_READY_TO_ERASE_OPACITY: what is about to go shows at a fifth of its opacity.
 const ERASE_FADE = 0.2;
 
-/** The ids of every element the segment from a to b passes over, each once. @param {import("./scene.js").Element[]} elements */
+/** The ids of every element the segment from a to b passes over, and of their groups, each once. @param {import("./scene.js").Element[]} elements */
 export function erasedAlong(elements, a, b, zoom) {
   const steps = Math.max(1, Math.ceil((Math.hypot(b.x - a.x, b.y - a.y) * zoom) / STEP_PX));
   const ids = new Set();
@@ -19,7 +20,8 @@ export function erasedAlong(elements, a, b, zoom) {
     const t = i / steps;
     for (const id of hitAll(elements, { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) }, zoom)) ids.add(id);
   }
-  return [...ids];
+  // A group is erased whole, as in Excalidraw.
+  return withGroups(elements, [...ids]);
 }
 
 /**

@@ -74,7 +74,7 @@ export function mergeElements(current, changed, now, layer = null) {
   }
   const moving = layer ? layer.ids.filter((id) => applied.includes(id)) : [];
   if (!moving.length) return { elements, applied, kept, pairs, places: null };
-  const moved = layer.move ? moveLayers(elements, moving, layer.move) : restorePlaces(elements, moving, layer.places);
+  const moved = layer.move ? moveLayers(elements, moving, layer.move, layer.editing) : restorePlaces(elements, moving, layer.places);
   return { elements: moved, applied, kept, pairs, places: { was: placesOf(elements, applied), now: placesOf(moved, applied) } };
 }
 
