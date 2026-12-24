@@ -4,7 +4,7 @@ import { View, div } from "gpui-kit";
 import { TextareaState } from "gpui-base";
 import { props, checking, window as appWindow } from "herdr";
 import { sceneBounds } from "./bounds.js";
-import { fitView, wheelView } from "./view.js";
+import { fitView, wheelView, pinchView } from "./view.js";
 import { emptyCache } from "./draw.js";
 import { DesignFile } from "./file.js";
 import { deleteElements } from "./edit.js";
@@ -94,6 +94,13 @@ export default class Design extends View {
     cx.notify();
   }
 
+  onPinch(e, cx) {
+    if (!this.view) return;
+    const at = local(e) ?? this.pointer ?? { x: this.size.width / 2, y: this.size.height / 2 };
+    this.view = pinchView(this.view, at, e.delta);
+    cx.notify();
+  }
+
   onKey(e, cx) {
     if (copyPostSelection(this, e, this.mac, cx)) return;
     // While typing, keys belong to the textarea; only the ones that save reach the pane's own handling.
@@ -173,6 +180,7 @@ export default class Design extends View {
       .track_focus(this.focus)
       .on_size_change((size, cx) => { this.size = { width: size.width / appZoom(), height: size.height / appZoom() }; cx.notify(); })
       .on_scroll_wheel((e, cx) => this.onWheel(e, cx))
+      .on_pinch((e, cx) => this.onPinch(e, cx))
       .on_mouse_down("left", (e, cx) => { this.switching = null; press(this, e, cx); })
       .on_mouse_down("right", (e, cx) => { this.switching = null; openMenu(this, e, cx); })
       .on_window_mouse_move((e, cx) => move(this, e, cx))

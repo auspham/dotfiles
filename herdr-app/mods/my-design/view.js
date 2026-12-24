@@ -41,6 +41,9 @@ export function wheelView(view, at, delta, zooming) {
   return zooming ? zoomAt(view, at, Math.exp(delta.y * ZOOM_PER_PX)) : panBy(view, delta.x, delta.y);
 }
 
+/** The view after a pinch step at a pane point. @param {View} view @param {Point} at @param {number} delta change in scale, 0.1 is 10% larger */
+export const pinchView = (view, at, delta) => zoomAt(view, at, 1 + delta);
+
 /** A pan grabbed at a window point, held by the mouse button that started it. @typedef {{ x: number, y: number, button: string }} Pan */
 
 /** @param {Point} position window px @param {string} button @returns {Pan} */
