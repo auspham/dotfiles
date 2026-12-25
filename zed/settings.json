@@ -90,6 +90,7 @@
     }
   },
   "agent": {
+    "expand_terminal_card": false,
     "sandbox_permissions": {
       "allow_unsandboxed": true
     },
