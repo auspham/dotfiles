@@ -641,6 +641,10 @@ binds {
     Mod+Shift+P { power-off-monitors; }
 }
 
+// Per-monitor layout, kept out of the public dotfiles because it names monitor serials.
+// Must stay before dms/outputs.kdl: niri uses the first block for an output.
+include optional=true "monitors.kdl"
+
 // DMS Include Configs
 include "dms/outputs.kdl"
 include "dms/cursor.kdl"
